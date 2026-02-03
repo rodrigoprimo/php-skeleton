@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 $prWorkflowPath = dirname(__DIR__, 2) . '/.github/workflows/pr.yml';
+$workflowsDir = dirname(__DIR__, 2) . '/.github/workflows';
 
 describe('Code review workflow configuration', function () use ($prWorkflowPath): void {
     it('runs code review job only on opened, reopened or ready_for_review (not on synchronize)', function () use ($prWorkflowPath): void {
@@ -30,5 +31,18 @@ describe('Code review workflow configuration', function () use ($prWorkflowPath)
             ->and($content)->toContain('Do not add a new comment on the same line')
             ->and($content)->toContain('won\'t fix')
             ->and($content)->toContain('nebude potřeba řešit');
+    });
+});
+
+describe('CI workflows do not use composer cache', function () use ($workflowsDir): void {
+    it('has no composer cache in any workflow file', function () use ($workflowsDir): void {
+        $files = glob($workflowsDir . '/*.yml');
+        assert($files !== false);
+
+        foreach ($files as $path) {
+            $content = file_get_contents($path);
+            expect($content)->not->toBeFalse();
+            expect($content)->not->toContain('composer-cache');
+        }
     });
 });
