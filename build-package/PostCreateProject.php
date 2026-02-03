@@ -969,7 +969,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-use function Termwind\render;
+use function Termwind\\render;
 
 #[AsCommand(name: 'example', description: 'Example command')]
 final class ExampleCommand extends Command
@@ -991,6 +991,97 @@ PHP;
         $commandPath = $commandDir . '/ExampleCommand.php';
         file_put_contents($commandPath, $commandContent);
         ConsoleTheme::success('Created src/Command/ExampleCommand.php');
+
+        $this->createPhpstanTermwindStub();
+        $this->createExampleCommandTest();
+    }
+
+    private function createPhpstanTermwindStub(): void
+    {
+        $stubDir = $this->projectPath . '/phpstan/stubs';
+        if (!is_dir($stubDir)) {
+            mkdir($stubDir, 0755, true);
+        }
+
+        $stubContent = <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace Termwind;
+
+function render(string $html): void
+{
+}
+PHP;
+
+        file_put_contents($stubDir . '/termwind.php', $stubContent);
+        ConsoleTheme::success('Created phpstan/stubs/termwind.php');
+
+        $this->addStubFilesToPhpstanNeon();
+    }
+
+    private function addStubFilesToPhpstanNeon(): void
+    {
+        $phpstanPath = $this->projectPath . '/phpstan.neon';
+
+        if (!file_exists($phpstanPath)) {
+            return;
+        }
+
+        $content = file_get_contents($phpstanPath);
+
+        if ($content === false || str_contains($content, 'stubFiles')) {
+            return;
+        }
+
+        $content = preg_replace(
+            '/^(    paths:\n        - src\n        - tests)\n/m',
+            "$1\n    stubFiles:\n        - phpstan/stubs/termwind.php\n",
+            $content,
+            1,
+        );
+
+        if ($content !== null) {
+            file_put_contents($phpstanPath, $content);
+            ConsoleTheme::success('Updated phpstan.neon (stubFiles)');
+        }
+    }
+
+    private function createExampleCommandTest(): void
+    {
+        $testsCommandDir = $this->projectPath . '/tests/Unit/Command';
+        if (!is_dir($testsCommandDir)) {
+            mkdir($testsCommandDir, 0755, true);
+        }
+
+        $commandNamespace = $this->newNamespace . '\\Command';
+        $content = <<<PHP
+<?php
+
+declare(strict_types=1);
+
+use {$commandNamespace}\\ExampleCommand;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
+
+describe(ExampleCommand::class, function (): void {
+    it('executes successfully', function (): void {
+        \$command = new ExampleCommand();
+        \$input = new ArrayInput([]);
+        \$output = new BufferedOutput();
+
+        \$exitCode = \$command->run(\$input, \$output);
+
+        expect(\$exitCode)->toBe(ExampleCommand::SUCCESS)
+            ->and(\$output->fetch())->toContain('Done.');
+    });
+});
+
+PHP;
+
+        file_put_contents($testsCommandDir . '/ExampleCommandTest.php', $content);
+        ConsoleTheme::success('Created tests/Unit/Command/ExampleCommandTest.php');
     }
 
     private function createExampleTest(): void

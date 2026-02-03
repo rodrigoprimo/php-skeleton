@@ -7,31 +7,50 @@ use Symfony\Component\Console\Output\NullOutput;
 
 function removeCliIntegrationTempDir(string $tempDir): void
 {
-    if (is_file($tempDir . '/bin/console')) {
-        unlink($tempDir . '/bin/console');
-    }
-
-    if (is_dir($tempDir . '/bin')) {
-        rmdir($tempDir . '/bin');
-    }
-
-    if (is_file($tempDir . '/src/Command/ExampleCommand.php')) {
-        unlink($tempDir . '/src/Command/ExampleCommand.php');
-    }
-
-    if (is_dir($tempDir . '/src/Command')) {
-        rmdir($tempDir . '/src/Command');
-    }
-
-    array_map('unlink', glob($tempDir . '/src/*') ?: []);
-    array_map('unlink', glob($tempDir . '/tests/Unit/*') ?: []);
-    rmdir($tempDir . '/tests/Unit');
-    rmdir($tempDir . '/tests');
-    unlink($tempDir . '/composer.json');
-    unlink($tempDir . '/phpstan.neon');
-    unlink($tempDir . '/rector.php');
-    rmdir($tempDir . '/src');
+    removeCliIntegrationTempDirFiles($tempDir);
+    removeCliIntegrationTempDirDirs($tempDir);
     rmdir($tempDir);
+}
+
+function removeCliIntegrationTempDirFiles(string $tempDir): void
+{
+    $files = [
+        '/bin/console',
+        '/src/Command/ExampleCommand.php',
+        '/tests/Unit/Command/ExampleCommandTest.php',
+        '/phpstan/stubs/termwind.php',
+        '/composer.json',
+        '/phpstan.neon',
+        '/rector.php',
+    ];
+
+    foreach ($files as $file) {
+        unlinkIfExists($tempDir . $file);
+    }
+
+    foreach ([...glob($tempDir . '/src/*') ?: [], ...glob($tempDir . '/tests/Unit/*') ?: []] as $path) {
+        unlink($path);
+    }
+}
+
+function unlinkIfExists(string $path): void
+{
+    if (is_file($path)) {
+        unlink($path);
+    }
+}
+
+function removeCliIntegrationTempDirDirs(string $tempDir): void
+{
+    $dirs = ['/bin', '/src/Command', '/tests/Unit/Command', '/phpstan/stubs', '/phpstan', '/tests/Unit', '/tests', '/src'];
+
+    foreach ($dirs as $dir) {
+        $path = $tempDir . $dir;
+
+        if (is_dir($path)) {
+            rmdir($path);
+        }
+    }
 }
 
 describe(PostCreateProject::class, function (): void {
