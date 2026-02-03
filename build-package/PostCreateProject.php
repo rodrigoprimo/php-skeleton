@@ -811,6 +811,13 @@ final class PostCreateProject extends Command
             $composer['require']['illuminate/support'] = '^11.0|^12.0';
             $modified = true;
 
+            if (!isset($composer['require-dev']) || !is_array($composer['require-dev'])) {
+                $composer['require-dev'] = [];
+            }
+
+            $composer['require-dev']['orchestra/testbench'] = '^9.0|^10.0';
+            $modified = true;
+
             $providerClass = $this->newNamespace . '\\' . $this->toStudlyCase($this->newPackage) . 'ServiceProvider';
             $composer['extra'] = isset($composer['extra']) && is_array($composer['extra']) ? $composer['extra'] : [];
             $composer['extra']['laravel'] = [
@@ -1004,6 +1011,79 @@ PHP;
 
         file_put_contents($configDir . '/' . $configKey . '.php', $configContent);
         ConsoleTheme::success(sprintf('Created config/%s.php', $configKey));
+
+        $this->createLaravelPackageServiceProviderTest($className, $configKey);
+    }
+
+    private function createLaravelPackageServiceProviderTest(string $providerClassName, string $configKey): void
+    {
+        $testsPath = $this->projectPath . '/tests';
+        $testsUnitPath = $testsPath . '/Unit';
+
+        if (!is_dir($testsUnitPath)) {
+            mkdir($testsUnitPath, 0755, true);
+        }
+
+        $providerClass = $this->newNamespace . '\\' . $providerClassName;
+        $testCaseClass = $this->newTestNamespace . '\\TestCase';
+
+        $testCasePath = $testsPath . '/TestCase.php';
+        $testCaseContent = <<<PHP
+<?php
+
+declare(strict_types=1);
+
+namespace {$this->newTestNamespace};
+
+use {$providerClass};
+use Orchestra\Testbench\TestCase as TestbenchTestCase;
+
+abstract class TestCase extends TestbenchTestCase
+{
+    /**
+     * @return array<int, class-string<\Illuminate\Support\ServiceProvider>>
+     */
+    protected function getPackageProviders(\$app): array
+    {
+        return [
+            {$providerClassName}::class,
+        ];
+    }
+}
+
+PHP;
+
+        file_put_contents($testCasePath, $testCaseContent);
+        ConsoleTheme::success('Created tests/TestCase.php');
+
+        $testFilePath = $testsUnitPath . '/' . $providerClassName . 'Test.php';
+        $testContent = <<<PHP
+<?php
+
+declare(strict_types=1);
+
+use {$testCaseClass};
+
+uses({$testCaseClass}::class);
+
+describe({$providerClassName}::class, function (): void {
+    it('merges config from package', function (): void {
+        \$config = config('{$configKey}');
+
+        expect(\$config)->toBeArray();
+    });
+
+    it('boots and registers publishables', function (): void {
+        \$provider = \$this->app->getProvider({$providerClassName}::class);
+
+        expect(\$provider)->not->toBeNull();
+    });
+});
+
+PHP;
+
+        file_put_contents($testFilePath, $testContent);
+        ConsoleTheme::success(sprintf('Created tests/Unit/%sTest.php', $providerClassName));
     }
 
     private function createConsoleApplication(): void

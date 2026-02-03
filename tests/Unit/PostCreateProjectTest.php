@@ -843,11 +843,16 @@ describe(PostCreateProject::class, function (): void {
             $laravel = $extra['laravel'] ?? [];
             $providers = $laravel['providers'] ?? [];
 
+            $requireDev = $composerData['require-dev'] ?? [];
+
             expect($composerData['require'])->toHaveKey('illuminate/support')
                 ->and($composerData['require']['illuminate/support'])->toBe('^11.0|^12.0')
+                ->and($requireDev)->toHaveKey('orchestra/testbench')
                 ->and($providers)->toBe(['Acme\\LaravelPackage\\LaravelPackageServiceProvider'])
                 ->and(file_exists($tempDir . '/src/LaravelPackageServiceProvider.php'))->toBeTrue()
-                ->and(file_exists($tempDir . '/config/laravel-package.php'))->toBeTrue();
+                ->and(file_exists($tempDir . '/config/laravel-package.php'))->toBeTrue()
+                ->and(file_exists($tempDir . '/tests/TestCase.php'))->toBeTrue()
+                ->and(file_exists($tempDir . '/tests/Unit/LaravelPackageServiceProviderTest.php'))->toBeTrue();
 
             $providerContent = file_get_contents($tempDir . '/src/LaravelPackageServiceProvider.php');
 
@@ -861,6 +866,7 @@ describe(PostCreateProject::class, function (): void {
             rmdir($tempDir . '/config');
             array_map('unlink', glob($tempDir . '/tests/Unit/*') ?: []);
             rmdir($tempDir . '/tests/Unit');
+            unlinkIfExists($tempDir . '/tests/TestCase.php');
             rmdir($tempDir . '/tests');
             rmdir($tempDir . '/src');
             unlink($tempDir . '/composer.json');
