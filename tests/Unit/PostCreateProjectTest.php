@@ -847,11 +847,11 @@ describe(PostCreateProject::class, function (): void {
 
             expect($composerData['require'])->toHaveKey('illuminate/support')
                 ->and($composerData['require']['illuminate/support'])->toBe('^11.0|^12.0')
-                ->and($requireDev)->toHaveKey('orchestra/testbench')
+                ->and($requireDev)->toHaveKey('mockery/mockery')
                 ->and($providers)->toBe(['Acme\\LaravelPackage\\LaravelPackageServiceProvider'])
                 ->and(file_exists($tempDir . '/src/LaravelPackageServiceProvider.php'))->toBeTrue()
                 ->and(file_exists($tempDir . '/config/laravel-package.php'))->toBeTrue()
-                ->and(file_exists($tempDir . '/tests/TestCase.php'))->toBeTrue()
+                ->and(file_exists($tempDir . '/phpstan/stubs/laravel-helpers.php'))->toBeTrue()
                 ->and(file_exists($tempDir . '/tests/Unit/LaravelPackageServiceProviderTest.php'))->toBeTrue();
 
             $providerContent = file_get_contents($tempDir . '/src/LaravelPackageServiceProvider.php');
@@ -861,12 +861,23 @@ describe(PostCreateProject::class, function (): void {
                 ->and($providerContent)->toContain('mergeConfigFrom')
                 ->and($providerContent)->toContain('laravel-package');
 
+            $phpstanContent = file_get_contents($tempDir . '/phpstan.neon');
+
+            expect($phpstanContent)->toContain('laravel-helpers.php');
+
+            $testContent = file_get_contents($tempDir . '/tests/Unit/LaravelPackageServiceProviderTest.php');
+
+            expect($testContent)->toContain('Mockery')
+                ->and($testContent)->toContain('registers and boots without error');
+
             array_map('unlink', glob($tempDir . '/src/*') ?: []);
             array_map('unlink', glob($tempDir . '/config/*') ?: []);
             rmdir($tempDir . '/config');
+            array_map('unlink', glob($tempDir . '/phpstan/stubs/*') ?: []);
+            rmdir($tempDir . '/phpstan/stubs');
+            rmdir($tempDir . '/phpstan');
             array_map('unlink', glob($tempDir . '/tests/Unit/*') ?: []);
             rmdir($tempDir . '/tests/Unit');
-            unlinkIfExists($tempDir . '/tests/TestCase.php');
             rmdir($tempDir . '/tests');
             rmdir($tempDir . '/src');
             unlink($tempDir . '/composer.json');

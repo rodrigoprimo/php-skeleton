@@ -815,7 +815,7 @@ final class PostCreateProject extends Command
                 $composer['require-dev'] = [];
             }
 
-            $composer['require-dev']['orchestra/testbench'] = '^9.0|^10.0';
+            $composer['require-dev']['mockery/mockery'] = '^1.6|^2.0';
             $modified = true;
 
             $providerClass = $this->newNamespace . '\\' . $this->toStudlyCase($this->newPackage) . 'ServiceProvider';
@@ -859,11 +859,23 @@ final class PostCreateProject extends Command
 
         $content = preg_replace('/^(\s*)-\s*build-package\s*$/m', '', $content);
 
+        if ($this->projectType === self::PROJECT_TYPE_LARAVEL_PACKAGE && $content !== null && !str_contains($content, 'laravel-helpers.php')) {
+            $content = preg_replace(
+                '/(    paths:\s*\n(?:        -\s+.+\n)+)/m',
+                '$1    stubFiles:' . "\n        - phpstan/stubs/laravel-helpers.php\n",
+                $content,
+                1,
+            );
+        }
+
+        if ($content !== null) {
+            $content = preg_replace('/\n{3,}/', "\n\n", $content);
+        }
+
         if ($content === null || $content === $originalContent) {
             return;
         }
 
-        $content = preg_replace('/\n{3,}/', "\n\n", $content);
         file_put_contents($phpstanPath, $content);
         ConsoleTheme::success('Updated phpstan.neon');
     }
@@ -1012,49 +1024,44 @@ PHP;
         file_put_contents($configDir . '/' . $configKey . '.php', $configContent);
         ConsoleTheme::success(sprintf('Created config/%s.php', $configKey));
 
+        $this->createLaravelPackagePhpstanStub();
         $this->createLaravelPackageServiceProviderTest($className, $configKey);
+    }
+
+    private function createLaravelPackagePhpstanStub(): void
+    {
+        $stubDir = $this->projectPath . '/phpstan/stubs';
+
+        if (!is_dir($stubDir)) {
+            mkdir($stubDir, 0755, true);
+        }
+
+        $stubContent = <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+if (!function_exists('config_path')) {
+    function config_path(string $path = ''): string
+    {
+        return $path;
+    }
+}
+PHP;
+
+        file_put_contents($stubDir . '/laravel-helpers.php', $stubContent);
+        ConsoleTheme::success('Created phpstan/stubs/laravel-helpers.php');
     }
 
     private function createLaravelPackageServiceProviderTest(string $providerClassName, string $configKey): void
     {
-        $testsPath = $this->projectPath . '/tests';
-        $testsUnitPath = $testsPath . '/Unit';
+        $testsUnitPath = $this->projectPath . '/tests/Unit';
 
         if (!is_dir($testsUnitPath)) {
             mkdir($testsUnitPath, 0755, true);
         }
 
         $providerClass = $this->newNamespace . '\\' . $providerClassName;
-        $testCaseClass = $this->newTestNamespace . '\\TestCase';
-
-        $testCasePath = $testsPath . '/TestCase.php';
-        $testCaseContent = <<<PHP
-<?php
-
-declare(strict_types=1);
-
-namespace {$this->newTestNamespace};
-
-use {$providerClass};
-use Orchestra\Testbench\TestCase as TestbenchTestCase;
-
-abstract class TestCase extends TestbenchTestCase
-{
-    /**
-     * @return array<int, class-string<\Illuminate\Support\ServiceProvider>>
-     */
-    protected function getPackageProviders(\$app): array
-    {
-        return [
-            {$providerClassName}::class,
-        ];
-    }
-}
-
-PHP;
-
-        file_put_contents($testCasePath, $testCaseContent);
-        ConsoleTheme::success('Created tests/TestCase.php');
 
         $testFilePath = $testsUnitPath . '/' . $providerClassName . 'Test.php';
         $testContent = <<<PHP
@@ -1062,21 +1069,43 @@ PHP;
 
 declare(strict_types=1);
 
-use {$testCaseClass};
+use {$providerClass};
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\Foundation\Application;
+use Mockery;
 
-uses({$testCaseClass}::class);
+beforeEach(function (): void {
+    if (!function_exists('config_path')) {
+        // phpcs:ignore Generic.NamingConventions.CamelCapsFunctionName.NotCamelCaps -- Laravel helper
+        function config_path(string \$path = ''): string
+        {
+            return __DIR__ . '/../../config/' . \$path;
+        }
+    }
+});
+
+afterEach(function (): void {
+    Mockery::close();
+});
 
 describe({$providerClassName}::class, function (): void {
-    it('merges config from package', function (): void {
-        \$config = config('{$configKey}');
+    it('registers and boots without error', function (): void {
+        \$config = Mockery::mock(ConfigRepository::class);
+        \$config->allows('get')->with('{$configKey}', [])->andReturn([]);
+        \$config->allows('set')->with('{$configKey}', Mockery::type('array'))->once();
 
-        expect(\$config)->toBeArray();
-    });
+        \$app = Mockery::mock(Application::class);
+        \$app->allows('make')->with('config')->andReturn(\$config);
+        \$app->allows('booted')->andReturnUsing(static function (callable \$callback): void {
+            \$callback();
+        });
 
-    it('boots and registers publishables', function (): void {
-        \$provider = \$this->app->getProvider({$providerClassName}::class);
+        \$provider = new {$providerClassName}(\$app);
 
-        expect(\$provider)->not->toBeNull();
+        \$provider->register();
+        \$provider->boot();
+
+        expect(true)->toBeTrue();
     });
 });
 
