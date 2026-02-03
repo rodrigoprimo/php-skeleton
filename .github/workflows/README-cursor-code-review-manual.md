@@ -11,3 +11,9 @@ Workflow **cursor-code-review-manual.yml** se v záložce Actions zobrazí a pů
   ```
 
   (Nahraďte `CISLO_PR` číslem pull requestu a v případě jiné větve i `ci/cursor-code-review`.)
+
+## Ikona / avatar u komentářů
+
+Komentáře z workflow se zobrazují pod účtem **github-actions[bot]** s výchozí ikonou GitHub Actions. Avatar tohoto bota nelze měnit.
+
+Pokud chcete vlastní ikonu (např. srandovní AI/robot maskot), je potřeba použít **GitHub App** s vlastním avatarem: vytvořte App v [GitHub Settings → Developer settings → GitHub Apps](https://github.com/settings/apps), nainstalujte ji do repozitáře a v workflow používejte token z App místo `GITHUB_TOKEN`; komentáře pak ponesou jméno a ikonu vaší App.
