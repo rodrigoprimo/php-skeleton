@@ -256,8 +256,8 @@ jobs:
           - Get diff: gh pr diff ${PR_NUMBER}
           - If a previously reported issue appears fixed by nearby changes, reply: ✅ This issue appears to be resolved by the recent changes
           - Read replies under each review comment (full thread); only then decide whether to add a new comment or mark resolved — respect conclusions from author or reviewer in the thread
-          - If a human rejected the CR suggestion (e.g. "won't fix", "odmítnuto", "necháme jak je", "out of scope", "nebude potřeba řešit", "resolved" as declined, or similar): do not react — no new comment, no reply, do not reopen the thread; skip that thread entirely
-          - Do not add a new comment on the same line (or same thread) if the existing thread was already concluded as "won't fix", "resolved", "accepted as is", "out of scope", "nebude potřeba řešit", or similar — respect the author's or reviewer's decision
+          - If a human rejected the CR suggestion (e.g. "won't fix", "rejected", "leave as is", "out of scope", "no need to fix", "resolved" as declined, or similar): do not react — no new comment, no reply, do not reopen the thread; skip that thread entirely
+          - Do not add a new comment on the same line (or same thread) if the existing thread was already concluded as "won't fix", "resolved", "accepted as is", "out of scope", "no need to fix", or similar — respect the author's or reviewer's decision
           - Avoid duplicates: skip if similar feedback already exists on or near the same lines
 
           Commenting rules:

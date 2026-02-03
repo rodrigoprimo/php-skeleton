@@ -34,7 +34,7 @@ describe('Code review workflow configuration', function () use ($prWorkflowPath)
         expect($content)->not->toBeFalse()
             ->and($content)->toContain('Do not add a new comment on the same line')
             ->and($content)->toContain('won\'t fix')
-            ->and($content)->toContain('nebude potřeba řešit');
+            ->and($content)->toContain('out of scope');
     });
 });
 
