@@ -16,12 +16,12 @@ describe('Code review workflow configuration', function () use ($prWorkflowPath)
             ->and($content)->toContain('cursor-code-review');
     });
 
-    it('does not run code review agent when PR targets main branch (master or main)', function () use ($prWorkflowPath): void {
+    it('runs code review agent when PR targets main branch (master or main)', function () use ($prWorkflowPath): void {
         $content = file_get_contents($prWorkflowPath);
 
         expect($content)->not->toBeFalse()
-            ->and($content)->toContain('github.base_ref != \'master\'')
-            ->and($content)->toContain('github.base_ref != \'main\'');
+            ->and($content)->toContain('github.base_ref == \'master\'')
+            ->and($content)->toContain('github.base_ref == \'main\'');
     });
 
     it('instructs agent to respect existing threads concluded as won\'t fix or resolved', function () use ($prWorkflowPath): void {

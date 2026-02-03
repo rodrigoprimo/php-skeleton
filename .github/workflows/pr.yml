@@ -198,7 +198,7 @@ jobs:
   cursor-code-review:
     name: "Run Cursor AI code review on pull request"
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'ready_for_review') && github.base_ref != 'master' && github.base_ref != 'main'
+    if: github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'ready_for_review') && (github.base_ref == 'master' || github.base_ref == 'main')
     needs:
       - phpcs-check
       - pint-check
