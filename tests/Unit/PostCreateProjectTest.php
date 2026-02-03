@@ -5,6 +5,35 @@ declare(strict_types = 1);
 use Pekral\BuildPackage\PostCreateProject;
 use Symfony\Component\Console\Output\NullOutput;
 
+function removeCliIntegrationTempDir(string $tempDir): void
+{
+    if (is_file($tempDir . '/bin/console')) {
+        unlink($tempDir . '/bin/console');
+    }
+
+    if (is_dir($tempDir . '/bin')) {
+        rmdir($tempDir . '/bin');
+    }
+
+    if (is_file($tempDir . '/src/Command/ExampleCommand.php')) {
+        unlink($tempDir . '/src/Command/ExampleCommand.php');
+    }
+
+    if (is_dir($tempDir . '/src/Command')) {
+        rmdir($tempDir . '/src/Command');
+    }
+
+    array_map('unlink', glob($tempDir . '/src/*') ?: []);
+    array_map('unlink', glob($tempDir . '/tests/Unit/*') ?: []);
+    rmdir($tempDir . '/tests/Unit');
+    rmdir($tempDir . '/tests');
+    unlink($tempDir . '/composer.json');
+    unlink($tempDir . '/phpstan.neon');
+    unlink($tempDir . '/rector.php');
+    rmdir($tempDir . '/src');
+    rmdir($tempDir);
+}
+
 describe(PostCreateProject::class, function (): void {
     describe('toStudlyCase', function (): void {
         it('converts kebab-case to StudlyCase', function (string $input, string $expected): void {
@@ -139,6 +168,35 @@ describe(PostCreateProject::class, function (): void {
             '/project/composer.json',
             '/project/README.md',
         ]);
+    });
+
+    describe('getProjectType', function (): void {
+        it('returns library by default', function (): void {
+            $project = new PostCreateProject();
+            $project->configurePackage(
+                'acme/package',
+                'Acme\\Package',
+                'Acme\\Test',
+                'Package',
+                'https://github.com/acme/package',
+            );
+
+            expect($project->getProjectType())->toBe('library');
+        });
+
+        it('returns cli when configured as CLI application', function (): void {
+            $project = new PostCreateProject();
+            $project->configurePackage(
+                'acme/cli-tool',
+                'Acme\\CliTool',
+                'Acme\\Test',
+                'CLI Tool',
+                'https://github.com/acme/cli-tool',
+                'cli',
+            );
+
+            expect($project->getProjectType())->toBe('cli');
+        });
     });
 
     describe('configurePackage', function (): void {
@@ -523,6 +581,127 @@ describe(PostCreateProject::class, function (): void {
             unlink($tempDir . '/phpstan.neon');
             unlink($tempDir . '/rector.php');
             rmdir($tempDir);
+        });
+
+        it('creates CLI application structure when project type is cli', function (): void {
+            $tempDir = sys_get_temp_dir() . '/php-skeleton-test-cli-' . uniqid();
+            mkdir($tempDir);
+            mkdir($tempDir . '/src');
+            mkdir($tempDir . '/tests');
+            mkdir($tempDir . '/tests/Unit');
+            mkdir($tempDir . '/build-package');
+
+            file_put_contents($tempDir . '/composer.json', json_encode([
+                'name' => 'pekral/php-skeleton',
+                'require' => [
+                    'php' => '^8.4',
+                    'nunomaduro/termwind' => '^2',
+                    'pestphp/pest' => '^4.0',
+                    'phpstan/phpstan' => '^2.0',
+                    'symfony/console' => '^8.0',
+                ],
+                'require-dev' => [],
+                'autoload' => [
+                    'psr-4' => [
+                        'Pekral\\Example\\' => 'src/',
+                    ],
+                ],
+                'autoload-dev' => [
+                    'psr-4' => [
+                        'Pekral\\BuildPackage\\' => 'build-package/',
+                        'Pekral\\Test\\' => 'tests/',
+                    ],
+                ],
+                'scripts' => [
+                    'post-create-project-cmd' => ['@php post-create-project.php'],
+                    'test' => ['vendor/bin/pest'],
+                ],
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+            file_put_contents($tempDir . '/src/Example.php', <<<'PHP'
+                <?php
+
+                namespace Pekral\Example;
+
+                final class Example {}
+                PHP);
+
+            file_put_contents($tempDir . '/tests/Unit/ExampleTest.php', <<<'PHP'
+                <?php
+
+                use Pekral\Example\Example;
+
+                it('works', fn () => expect(true)->toBeTrue());
+                PHP);
+
+            file_put_contents($tempDir . '/tests/Unit/PostCreateProjectTest.php', <<<'PHP'
+                <?php
+
+                use Pekral\BuildPackage\PostCreateProject;
+
+                it('tests something', fn () => expect(true)->toBeTrue());
+                PHP);
+
+            file_put_contents($tempDir . '/build-package/PostCreateProject.php', <<<'PHP'
+                <?php
+
+                namespace Pekral\BuildPackage;
+
+                final class PostCreateProject {}
+                PHP);
+
+            file_put_contents($tempDir . '/phpstan.neon', <<<'NEON'
+                parameters:
+                    level: max
+                    paths:
+                        - src
+                        - tests
+                        - build-package
+                NEON);
+
+            file_put_contents($tempDir . '/rector.php', <<<'PHP'
+                <?php
+
+                declare(strict_types=1);
+
+                use Rector\Config\RectorConfig;
+
+                return static function (RectorConfig $rectorConfig): void {
+                    $rectorConfig->paths([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/build-package']);
+                    $rectorConfig->skip([__DIR__ . '/vendor']);
+                };
+                PHP);
+
+            $project = new PostCreateProject($tempDir);
+            $project->configurePackage(
+                'acme/cli-app',
+                'Acme\\CliApp',
+                'Acme\\Test',
+                'CLI App',
+                'https://github.com/acme/cli-app',
+                'cli',
+            );
+            $project->runWithoutInteraction(new NullOutput());
+
+            $composerContent = file_get_contents($tempDir . '/composer.json');
+            /** @var array{require: array<string, string>, require-dev: array<string, string>, bin?: array<string>} $composerData */
+            $composerData = json_decode($composerContent !== false ? $composerContent : '', true, 512, JSON_THROW_ON_ERROR);
+
+            expect($composerData['require'])->toHaveKey('symfony/console')
+                ->and($composerData['require'])->toHaveKey('nunomaduro/termwind')
+                ->and($composerData['require-dev'])->not->toHaveKey('symfony/console')
+                ->and($composerData['require-dev'])->not->toHaveKey('nunomaduro/termwind')
+                ->and($composerData['bin'] ?? null)->toBe(['bin/console'])
+                ->and(file_exists($tempDir . '/bin/console'))->toBeTrue()
+                ->and(file_exists($tempDir . '/src/Command/ExampleCommand.php'))->toBeTrue();
+
+            $commandContent = file_get_contents($tempDir . '/src/Command/ExampleCommand.php');
+
+            expect($commandContent)->toContain('Acme\\CliApp\\Command')
+                ->and($commandContent)->toContain('Termwind')
+                ->and($commandContent)->toContain('render');
+
+            removeCliIntegrationTempDir($tempDir);
         });
     });
 });

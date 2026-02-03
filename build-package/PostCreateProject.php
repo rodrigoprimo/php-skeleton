@@ -15,12 +15,16 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\StreamableInputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Question\ChoiceQuestion;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 final class PostCreateProject extends Command
 {
+    public const string PROJECT_TYPE_LIBRARY = 'library';
+
+    public const string PROJECT_TYPE_CLI = 'cli';
 
     private const array EXCLUDED_DIRECTORIES = [
         'vendor',
@@ -100,6 +104,8 @@ final class PostCreateProject extends Command
 
     private string $newPackage = '';
 
+    private string $projectType = self::PROJECT_TYPE_LIBRARY;
+
     private SymfonyStyle $symfonyStyle;
 
     public function __construct(?string $projectPath = null)
@@ -109,8 +115,14 @@ final class PostCreateProject extends Command
         $this->projectPath = $projectPath ?? (getcwd() ?: dirname(__DIR__));
     }
 
-    public function configurePackage(string $packageName, string $namespace, string $testNamespace, string $displayName, string $githubUrl): void
-    {
+    public function configurePackage(
+        string $packageName,
+        string $namespace,
+        string $testNamespace,
+        string $displayName,
+        string $githubUrl,
+        string $projectType = self::PROJECT_TYPE_LIBRARY,
+    ): void {
         $parts = explode('/', $packageName);
 
         if (count($parts) !== 2) {
@@ -124,6 +136,12 @@ final class PostCreateProject extends Command
         $this->newTestNamespace = $testNamespace;
         $this->newDisplayName = $displayName;
         $this->newGithubUrl = $githubUrl;
+        $this->projectType = $projectType;
+    }
+
+    public function getProjectType(): string
+    {
+        return $this->projectType;
     }
 
     public function runWithoutInteraction(OutputInterface $output): void
@@ -144,6 +162,7 @@ final class PostCreateProject extends Command
         $this->removeCursorSkillsDirectory();
         $this->createExampleFile();
         $this->createExampleTest();
+        $this->createConsoleApplication();
     }
 
     public function toStudlyCase(string $value): string
@@ -300,6 +319,7 @@ final class PostCreateProject extends Command
         $this->deleteBuildPackageDirectory();
         $this->createExampleFile();
         $this->createExampleTest();
+        $this->createConsoleApplication();
         $this->deleteSelf();
         $this->runComposerInstall();
         $this->installGitHubActions($input);
@@ -370,6 +390,14 @@ final class PostCreateProject extends Command
         ConsoleTheme::thinDivider();
 
         $helper = $this->getQuestionHelper();
+
+        $typeQuestion = new ChoiceQuestion(
+            '   <accent>Project type</accent> [<muted>library</muted>]: ',
+            ['library' => 'Library', 'cli' => 'CLI application'],
+            'library',
+        );
+        $typeQuestion->setErrorMessage('Invalid type %s.');
+        $this->projectType = $this->askQuestion($helper, $input, $typeQuestion);
 
         $question = new Question('   <accent>Package name</accent> <muted>(vendor/package)</muted>: ', 'my-vendor/my-package');
         $this->newPackageName = $this->askQuestion($helper, $input, $question);
@@ -473,11 +501,14 @@ final class PostCreateProject extends Command
 
     private function confirmChanges(InputInterface $input): bool
     {
+        $projectTypeLabel = $this->projectType === self::PROJECT_TYPE_CLI ? 'CLI application' : 'Library';
+
         ConsoleTheme::summary('Review Configuration', [
             'GitHub' => $this->newGithubUrl,
             'Name' => $this->newDisplayName,
             'Namespace' => $this->newNamespace,
             'Package' => $this->newPackageName,
+            'Project type' => $projectTypeLabel,
             'Tests' => $this->newTestNamespace,
         ]);
 
@@ -749,6 +780,11 @@ final class PostCreateProject extends Command
             }
         }
 
+        if ($this->projectType === self::PROJECT_TYPE_CLI) {
+            $composer['bin'] = ['bin/console'];
+            $modified = true;
+        }
+
         if ($modified) {
             ConsoleTheme::success('Updated composer.json');
         }
@@ -877,6 +913,86 @@ PHP;
         }
     }
 
+    private function createConsoleApplication(): void
+    {
+        if ($this->projectType !== self::PROJECT_TYPE_CLI) {
+            return;
+        }
+
+        $binDir = $this->projectPath . '/bin';
+        if (!is_dir($binDir)) {
+            mkdir($binDir, 0755, true);
+            ConsoleTheme::success('Created bin/');
+        }
+
+        $displayName = addslashes($this->newDisplayName);
+        $commandClass = $this->newNamespace . '\\Command\\ExampleCommand';
+
+        $consoleContent = <<<PHP
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use {$commandClass};
+use Symfony\Component\Console\Application;
+
+\$application = new Application('{$displayName}', '1.0.0');
+\$application->add(new ExampleCommand());
+\$application->run();
+
+PHP;
+
+        $consolePath = $binDir . '/console';
+        file_put_contents($consolePath, $consoleContent);
+        chmod($consolePath, 0755);
+        ConsoleTheme::success('Created bin/console');
+
+        $commandDir = $this->projectPath . '/src/Command';
+        if (!is_dir($commandDir)) {
+            mkdir($commandDir, 0755, true);
+        }
+
+        $commandNamespace = $this->newNamespace . '\\Command';
+        $commandContent = <<<PHP
+<?php
+
+declare(strict_types=1);
+
+namespace {$commandNamespace};
+
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+use function Termwind\render;
+
+#[AsCommand(name: 'example', description: 'Example command')]
+final class ExampleCommand extends Command
+{
+    protected function execute(InputInterface \$input, OutputInterface \$output): int
+    {
+        \$io = new SymfonyStyle(\$input, \$output);
+
+        render('<div class="mx-2 text-green-500">Hello from console!</div>');
+
+        \$io->success('Done.');
+
+        return self::SUCCESS;
+    }
+}
+
+PHP;
+
+        $commandPath = $commandDir . '/ExampleCommand.php';
+        file_put_contents($commandPath, $commandContent);
+        ConsoleTheme::success('Created src/Command/ExampleCommand.php');
+    }
+
     private function createExampleTest(): void
     {
         $testsPath = $this->projectPath . '/tests/Unit';
@@ -952,8 +1068,12 @@ PHP;
         $newRequire = [];
         $movedCount = 0;
 
+        $keepInRequireForCli = ['symfony/console', 'nunomaduro/termwind'];
+
         foreach ($require as $package => $version) {
             if ($package === 'php' || str_starts_with($package, 'ext-')) {
+                $newRequire[$package] = $version;
+            } elseif ($this->projectType === self::PROJECT_TYPE_CLI && in_array($package, $keepInRequireForCli, true)) {
                 $newRequire[$package] = $version;
             } else {
                 $requireDev[$package] = $version;
