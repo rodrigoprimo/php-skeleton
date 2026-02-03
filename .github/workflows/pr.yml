@@ -2,6 +2,7 @@ name: Pull request – quality checks and Cursor code review
 
 on:
   pull_request:
+    branches: [ master, main ]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [ master, main ]
@@ -197,7 +198,7 @@ jobs:
   cursor-code-review:
     name: "Run Cursor AI code review on pull request"
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'ready_for_review') && github.base_ref != 'master' && github.base_ref != 'main'
     needs:
       - phpcs-check
       - pint-check
@@ -245,9 +246,11 @@ jobs:
           3) Leave very short inline comments (1-2 sentences) on changed lines only and a brief summary at the end
 
           Procedure:
-          - Get existing comments: gh pr view ${PR_NUMBER} --json comments
+          - Get existing issue comments: gh pr view ${PR_NUMBER} --json comments
+          - Get existing review (inline) comments and replies: gh api repos/${REPO}/pulls/${PR_NUMBER}/comments
           - Get diff: gh pr diff ${PR_NUMBER}
           - If a previously reported issue appears fixed by nearby changes, reply: ✅ This issue appears to be resolved by the recent changes
+          - Do not add a new comment on the same line (or same thread) if the existing thread was already concluded as "won't fix", "resolved", "accepted as is", "out of scope", "nebude potřeba řešit", or similar — respect the author's or reviewer's decision
           - Avoid duplicates: skip if similar feedback already exists on or near the same lines
 
           Commenting rules:
