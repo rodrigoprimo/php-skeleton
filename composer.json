@@ -38,7 +38,7 @@
     }
   ],
   "require": {
-    "php": "^8.4",
+    "php": "^8.4|^8.5",
     "ergebnis/composer-normalize": "^2.49.0",
     "laravel/pint": "^1.27.0",
     "nunomaduro/termwind": "^2",
@@ -87,7 +87,7 @@
       "@php post-create-project.php"
     ],
     "analyse": "vendor/bin/phpstan analyse --memory-limit=2G",
-    "build": "composer update --lock && vendor/bin/cursor-rules install --force && composer fix && composer check",
+    "build": "composer fix && composer check",
     "check": "composer run composer-normalize-check && composer run phpcs-check && composer run pint-check && composer run rector-check && composer run analyse && composer run security-audit && composer run test:coverage",
     "composer-normalize-check": "composer normalize --dry-run",
     "composer-normalize-fix": "composer normalize",
