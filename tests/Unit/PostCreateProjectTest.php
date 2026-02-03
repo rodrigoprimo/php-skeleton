@@ -216,6 +216,20 @@ describe(PostCreateProject::class, function (): void {
 
             expect($project->getProjectType())->toBe('cli');
         });
+
+        it('returns laravel-package when configured as Laravel package', function (): void {
+            $project = new PostCreateProject();
+            $project->configurePackage(
+                'acme/laravel-package',
+                'Acme\\LaravelPackage',
+                'Acme\\Test',
+                'Laravel Package',
+                'https://github.com/acme/laravel-package',
+                'laravel-package',
+            );
+
+            expect($project->getProjectType())->toBe('laravel-package');
+        });
     });
 
     describe('configurePackage', function (): void {
@@ -721,6 +735,138 @@ describe(PostCreateProject::class, function (): void {
                 ->and($commandContent)->toContain('render');
 
             removeCliIntegrationTempDir($tempDir);
+        });
+
+        it('creates Laravel package structure when project type is laravel-package', function (): void {
+            $tempDir = sys_get_temp_dir() . '/php-skeleton-test-laravel-' . uniqid();
+            mkdir($tempDir);
+            mkdir($tempDir . '/src');
+            mkdir($tempDir . '/tests');
+            mkdir($tempDir . '/tests/Unit');
+            mkdir($tempDir . '/build-package');
+
+            file_put_contents($tempDir . '/composer.json', json_encode([
+                'name' => 'pekral/php-skeleton',
+                'require' => [
+                    'php' => '^8.4',
+                    'pestphp/pest' => '^4.0',
+                    'phpstan/phpstan' => '^2.0',
+                ],
+                'require-dev' => [],
+                'autoload' => [
+                    'psr-4' => [
+                        'Pekral\\Example\\' => 'src/',
+                    ],
+                ],
+                'autoload-dev' => [
+                    'psr-4' => [
+                        'Pekral\\BuildPackage\\' => 'build-package/',
+                        'Pekral\\Test\\' => 'tests/',
+                    ],
+                ],
+                'scripts' => [
+                    'post-create-project-cmd' => ['@php post-create-project.php'],
+                    'test' => ['vendor/bin/pest'],
+                ],
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+            file_put_contents($tempDir . '/src/Example.php', <<<'PHP'
+                <?php
+
+                namespace Pekral\Example;
+
+                final class Example {}
+                PHP);
+
+            file_put_contents($tempDir . '/tests/Unit/ExampleTest.php', <<<'PHP'
+                <?php
+
+                use Pekral\Example\Example;
+
+                it('works', fn () => expect(true)->toBeTrue());
+                PHP);
+
+            file_put_contents($tempDir . '/tests/Unit/PostCreateProjectTest.php', <<<'PHP'
+                <?php
+
+                use Pekral\BuildPackage\PostCreateProject;
+
+                it('tests something', fn () => expect(true)->toBeTrue());
+                PHP);
+
+            file_put_contents($tempDir . '/build-package/PostCreateProject.php', <<<'PHP'
+                <?php
+
+                namespace Pekral\BuildPackage;
+
+                final class PostCreateProject {}
+                PHP);
+
+            file_put_contents($tempDir . '/phpstan.neon', <<<'NEON'
+                parameters:
+                    level: max
+                    paths:
+                        - src
+                        - tests
+                        - build-package
+                NEON);
+
+            file_put_contents($tempDir . '/rector.php', <<<'PHP'
+                <?php
+
+                declare(strict_types=1);
+
+                use Rector\Config\RectorConfig;
+
+                return static function (RectorConfig $rectorConfig): void {
+                    $rectorConfig->paths([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/build-package']);
+                    $rectorConfig->skip([__DIR__ . '/vendor']);
+                };
+                PHP);
+
+            $project = new PostCreateProject($tempDir);
+            $project->configurePackage(
+                'acme/laravel-package',
+                'Acme\\LaravelPackage',
+                'Acme\\Test',
+                'Laravel Package',
+                'https://github.com/acme/laravel-package',
+                'laravel-package',
+            );
+            $project->runWithoutInteraction(new NullOutput());
+
+            $composerContent = file_get_contents($tempDir . '/composer.json');
+            /** @var array{require: array<string, string>, extra?: array{laravel?: array{providers?: array<string>}}} $composerData */
+            $composerData = json_decode($composerContent !== false ? $composerContent : '', true, 512, JSON_THROW_ON_ERROR);
+
+            $extra = $composerData['extra'] ?? [];
+            $laravel = $extra['laravel'] ?? [];
+            $providers = $laravel['providers'] ?? [];
+
+            expect($composerData['require'])->toHaveKey('illuminate/support')
+                ->and($composerData['require']['illuminate/support'])->toBe('^11.0|^12.0')
+                ->and($providers)->toBe(['Acme\\LaravelPackage\\LaravelPackageServiceProvider'])
+                ->and(file_exists($tempDir . '/src/LaravelPackageServiceProvider.php'))->toBeTrue()
+                ->and(file_exists($tempDir . '/config/laravel-package.php'))->toBeTrue();
+
+            $providerContent = file_get_contents($tempDir . '/src/LaravelPackageServiceProvider.php');
+
+            expect($providerContent)->toContain('Acme\\LaravelPackage')
+                ->and($providerContent)->toContain('Illuminate\\Support\\ServiceProvider')
+                ->and($providerContent)->toContain('mergeConfigFrom')
+                ->and($providerContent)->toContain('laravel-package');
+
+            array_map('unlink', glob($tempDir . '/src/*') ?: []);
+            array_map('unlink', glob($tempDir . '/config/*') ?: []);
+            rmdir($tempDir . '/config');
+            array_map('unlink', glob($tempDir . '/tests/Unit/*') ?: []);
+            rmdir($tempDir . '/tests/Unit');
+            rmdir($tempDir . '/tests');
+            rmdir($tempDir . '/src');
+            unlink($tempDir . '/composer.json');
+            unlink($tempDir . '/phpstan.neon');
+            unlink($tempDir . '/rector.php');
+            rmdir($tempDir);
         });
     });
 });
