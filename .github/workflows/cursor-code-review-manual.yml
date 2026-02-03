@@ -38,11 +38,12 @@ jobs:
           PR_NUMBER: ${{ github.event.inputs.pr_number }}
         run: |
           export PATH="$HOME/.cursor/bin:$PATH"
+          REPO="${{ github.repository }}"
           REVIEW_PROMPT=$(cat << ENDPROMPT
           Use the code-review skill (.cursor/skills/code-review) and class-refactoring skill (.cursor/skills/class-refactoring) in this repository. You are in a GitHub Actions runner; the gh CLI is available and authenticated via GH_TOKEN.
 
           Context:
-          - Repo: ${{ github.repository }}
+          - Repo: ${REPO}
           - PR Number: ${PR_NUMBER}
           - Run all gh pr commands with explicit PR: gh pr view ${PR_NUMBER} ..., gh pr diff ${PR_NUMBER}
 
@@ -52,9 +53,11 @@ jobs:
           3) Leave very short inline comments (1-2 sentences) on changed lines only and a brief summary at the end
 
           Procedure:
-          - Get existing comments: gh pr view ${PR_NUMBER} --json comments
+          - Get existing issue comments: gh pr view ${PR_NUMBER} --json comments
+          - Get existing review (inline) comments and replies: gh api repos/${REPO}/pulls/${PR_NUMBER}/comments
           - Get diff: gh pr diff ${PR_NUMBER}
           - If a previously reported issue appears fixed by nearby changes, reply: ✅ This issue appears to be resolved by the recent changes
+          - Do not add a new comment on the same line (or same thread) if the existing thread was already concluded as "won't fix", "resolved", "accepted as is", "out of scope", "nebude potřeba řešit", or similar — respect the author's or reviewer's decision
           - Avoid duplicates: skip if similar feedback already exists on or near the same lines
 
           Commenting rules:
