@@ -5,6 +5,7 @@ All notable changes to `arch-app-services` will be documented in this file.
 ## [Unreleased] - 2026-01-25
 
 
+- ✨ **Added**: PHPStan Mockery extension (#20)
 - 🐛 **Fixed**: installer
 - 🐛 **Fixed**: run installer
 - ✨ **Added**: GIT repository checker in installer
