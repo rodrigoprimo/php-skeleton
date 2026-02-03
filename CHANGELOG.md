@@ -2,6 +2,11 @@
 
 All notable changes to `arch-app-services` will be documented in this file.
 
+## [Unreleased] - 2026-02-03
+
+
+- 🔧 **Changed**: explicit PHP 8.5 support in composer.json (CI and docs already covered 8.4 and 8.5)
+
 ## [Unreleased] - 2026-01-25
 
 
