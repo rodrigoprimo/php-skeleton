@@ -1,16 +1,16 @@
-name: Security Audit
+name: Check dependencies for known security vulnerabilities
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, main ]
   pull_request:
-    branches: [ master ]
+    branches: [ master, main ]
   schedule:
     - cron: '0 0 * * 1' # Every Monday at midnight
 
 jobs:
   security-audit:
-    name: Security Audit
+    name: "Run Composer security audit"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

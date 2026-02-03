@@ -1,4 +1,4 @@
-name: Stale Issues & PRs
+name: Mark and close stale issues and pull requests
 
 on:
   schedule:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   stale:
-    name: Mark Stale Issues & PRs
+    name: "Mark stale issues and PRs, close if no activity"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

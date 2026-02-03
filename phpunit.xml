@@ -17,6 +17,7 @@
             <directory>build-package</directory>
         </include>
         <exclude>
+            <file>build-package/ListPullRequestsCommand.php</file>
             <file>build-package/PostCreateProject.php</file>
         </exclude>
     </source>

@@ -1,4 +1,4 @@
-name: Release
+name: Create GitHub release when version tag is pushed
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   release:
-    name: Create Release
+    name: "Create GitHub release and publish"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
