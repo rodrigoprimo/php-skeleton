@@ -6,7 +6,7 @@
 [![Pest](https://img.shields.io/badge/Pest-v4-f472b6.svg)](https://pestphp.com/)
 [![Code Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](https://github.com/pekral/php-skeleton)
 
-Modern PHP package skeleton with strict quality rules and best practices baked in.
+Modern PHP package skeleton with strict quality rules and best practices baked in. Supports **PHP 8.4 and 8.5**.
 
 Start your next PHP package with confidence. This skeleton comes pre-configured with industry-standard tools for static analysis, testing, and code quality — and includes an **interactive installer** that configures everything for you.
 
@@ -187,9 +187,9 @@ After installation, your project will have:
 ```
 my-package/
 ├── .github/
+│   ├── dependabot.yml             # Dependabot (Composer + GitHub Actions)
 │   └── workflows/
 │       ├── pr.yml                 # Pull request quality checks
-│       ├── composer-update.yml    # Automated dependency updates
 │       ├── release.yml            # Release automation
 │       ├── security.yml           # Security scanning
 │       ├── stale.yml              # Stale issue management
@@ -255,19 +255,19 @@ The skeleton includes comprehensive CI/CD workflows:
 | Workflow | Purpose |
 |----------|---------|
 | `pr.yml` | Runs all quality checks on pull requests and pushes to master |
-| `composer-update.yml` | Automated dependency updates |
+| Dependabot | Automated dependency updates (Composer + GitHub Actions) |
 | `release.yml` | Release automation |
 | `security.yml` | Security vulnerability scanning |
 | `stale.yml` | Marks and closes stale issues/PRs |
 | `update-changelog.yml` | Automated changelog updates |
 
-All workflows run on PHP 8.4 with matrix support for additional versions.
+All workflows run on PHP 8.4 and 8.5 (matrix).
 
 ---
 
 ## Requirements
 
-- PHP 8.4 or higher
+- PHP 8.4 or 8.5 (both versions are supported and tested in CI)
 - Composer 2.x
 
 ---

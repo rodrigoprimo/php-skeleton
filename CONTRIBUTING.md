@@ -34,7 +34,7 @@ This project adheres to a code of conduct. By participating, you are expected to
 
 ### Prerequisites
 
-- PHP 8.4 or higher
+- PHP 8.4 or 8.5 (both versions are supported and tested in CI)
 - Composer 2.x
 - Git
 
