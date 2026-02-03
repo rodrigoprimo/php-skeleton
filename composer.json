@@ -87,6 +87,7 @@
       "@php post-create-project.php"
     ],
     "analyse": "vendor/bin/phpstan analyse --memory-limit=2G",
+    "build": "vendor/bin/cursor-rules install --force && composer fix && composer check",
     "check": "composer run composer-normalize-check && composer run phpcs-check && composer run pint-check && composer run rector-check && composer run analyse && composer run security-audit && composer run test:coverage",
     "composer-normalize-check": "composer normalize --dry-run",
     "composer-normalize-fix": "composer normalize",
