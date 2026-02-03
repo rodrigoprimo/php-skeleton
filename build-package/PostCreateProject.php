@@ -26,6 +26,8 @@ final class PostCreateProject extends Command
 
     public const string PROJECT_TYPE_CLI = 'cli';
 
+    public const string PROJECT_TYPE_LARAVEL_PACKAGE = 'laravel-package';
+
     private const array EXCLUDED_DIRECTORIES = [
         'vendor',
         '.git',
@@ -144,6 +146,15 @@ final class PostCreateProject extends Command
         return $this->projectType;
     }
 
+    private function getProjectTypeLabel(): string
+    {
+        return match ($this->projectType) {
+            self::PROJECT_TYPE_CLI => 'CLI application',
+            self::PROJECT_TYPE_LARAVEL_PACKAGE => 'Laravel package',
+            default => 'Library',
+        };
+    }
+
     public function runWithoutInteraction(OutputInterface $output): void
     {
         $this->setupStyles($output);
@@ -162,6 +173,7 @@ final class PostCreateProject extends Command
         $this->removeCursorSkillsDirectory();
         $this->createExampleFile();
         $this->createExampleTest();
+        $this->createLaravelPackageStructure();
         $this->createConsoleApplication();
     }
 
@@ -319,6 +331,7 @@ final class PostCreateProject extends Command
         $this->deleteBuildPackageDirectory();
         $this->createExampleFile();
         $this->createExampleTest();
+        $this->createLaravelPackageStructure();
         $this->createConsoleApplication();
         $this->deleteSelf();
         $this->runComposerInstall();
@@ -393,7 +406,11 @@ final class PostCreateProject extends Command
 
         $typeQuestion = new ChoiceQuestion(
             '   <accent>Project type</accent> [<muted>library</muted>]: ',
-            ['library' => 'Library', 'cli' => 'CLI application'],
+            [
+                'library' => 'Library',
+                'cli' => 'CLI application',
+                'laravel-package' => 'Laravel package',
+            ],
             'library',
         );
         $typeQuestion->setErrorMessage('Invalid type %s.');
@@ -501,7 +518,8 @@ final class PostCreateProject extends Command
 
     private function confirmChanges(InputInterface $input): bool
     {
-        $projectTypeLabel = $this->projectType === self::PROJECT_TYPE_CLI ? 'CLI application' : 'Library';
+        $projectTypeLabel = $this->getProjectTypeLabel();
+
 
         ConsoleTheme::summary('Review Configuration', [
             'GitHub' => $this->newGithubUrl,
@@ -785,6 +803,22 @@ final class PostCreateProject extends Command
             $modified = true;
         }
 
+        if ($this->projectType === self::PROJECT_TYPE_LARAVEL_PACKAGE) {
+            if (!isset($composer['require']) || !is_array($composer['require'])) {
+                $composer['require'] = [];
+            }
+
+            $composer['require']['illuminate/support'] = '^11.0|^12.0';
+            $modified = true;
+
+            $providerClass = $this->newNamespace . '\\' . $this->toStudlyCase($this->newPackage) . 'ServiceProvider';
+            $composer['extra'] = isset($composer['extra']) && is_array($composer['extra']) ? $composer['extra'] : [];
+            $composer['extra']['laravel'] = [
+                'providers' => [$providerClass],
+            ];
+            $modified = true;
+        }
+
         if ($modified) {
             ConsoleTheme::success('Updated composer.json');
         }
@@ -911,6 +945,65 @@ PHP;
         if (file_exists($gitkeepPath)) {
             unlink($gitkeepPath);
         }
+    }
+
+    private function createLaravelPackageStructure(): void
+    {
+        if ($this->projectType !== self::PROJECT_TYPE_LARAVEL_PACKAGE) {
+            return;
+        }
+
+        $className = $this->toStudlyCase($this->newPackage) . 'ServiceProvider';
+        $configKey = $this->newPackage;
+        $providerPath = $this->projectPath . '/src/' . $className . '.php';
+
+        $providerContent = <<<PHP
+<?php
+
+declare(strict_types=1);
+
+namespace {$this->newNamespace};
+
+use Illuminate\Support\ServiceProvider;
+
+final class {$className} extends ServiceProvider
+{
+    public function register(): void
+    {
+        \$this->mergeConfigFrom(__DIR__ . '/../config/{$configKey}.php', '{$configKey}');
+    }
+
+    public function boot(): void
+    {
+        \$this->publishes([
+            __DIR__ . '/../config/{$configKey}.php' => config_path('{$configKey}.php'),
+        ], '{$configKey}-config');
+    }
+}
+
+PHP;
+
+        file_put_contents($providerPath, $providerContent);
+        ConsoleTheme::success(sprintf('Created src/%s.php', $className));
+
+        $configDir = $this->projectPath . '/config';
+        if (!is_dir($configDir)) {
+            mkdir($configDir, 0755, true);
+            ConsoleTheme::success('Created config/');
+        }
+
+        $configContent = <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+return [
+];
+
+PHP;
+
+        file_put_contents($configDir . '/' . $configKey . '.php', $configContent);
+        ConsoleTheme::success(sprintf('Created config/%s.php', $configKey));
     }
 
     private function createConsoleApplication(): void
@@ -1160,11 +1253,14 @@ PHP;
         $movedCount = 0;
 
         $keepInRequireForCli = ['symfony/console', 'nunomaduro/termwind'];
+        $keepInRequireForLaravelPackage = ['illuminate/support'];
 
         foreach ($require as $package => $version) {
             if ($package === 'php' || str_starts_with($package, 'ext-')) {
                 $newRequire[$package] = $version;
             } elseif ($this->projectType === self::PROJECT_TYPE_CLI && in_array($package, $keepInRequireForCli, true)) {
+                $newRequire[$package] = $version;
+            } elseif ($this->projectType === self::PROJECT_TYPE_LARAVEL_PACKAGE && in_array($package, $keepInRequireForLaravelPackage, true)) {
                 $newRequire[$package] = $version;
             } else {
                 $requireDev[$package] = $version;
