@@ -54,5 +54,5 @@ jobs:
           ENDPROMPT
           )
           VIBE_PROMPT=$(echo "$VIBE_PROMPT" | sed "s|ISSUE_URL|${ISSUE_URL}|g" | sed "s|ISSUE_NUMBER|${ISSUE_NUMBER}|g")
-          agent --force --model "${MODEL:-sonnet}" --output-format=text --print "$VIBE_PROMPT"
+          agent --force --model "${MODEL:-auto}" --output-format=text --print "$VIBE_PROMPT"
         shell: bash

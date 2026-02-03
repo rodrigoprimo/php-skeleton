@@ -80,4 +80,4 @@ jobs:
           ENDPROMPT
           )
           REVIEW_PROMPT=$(echo "$REVIEW_PROMPT" | sed 's/^          //')
-          agent --force --model "${MODEL:-sonnet}" --output-format=text --print "$REVIEW_PROMPT"
+          agent --force --model "${MODEL:-auto}" --output-format=text --print "$REVIEW_PROMPT"

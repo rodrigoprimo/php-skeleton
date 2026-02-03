@@ -272,4 +272,4 @@ jobs:
           - Do not use: gh pr review --approve or --request-changes
           ENDPROMPT
           )
-          agent --force --model "${MODEL:-sonnet}" --output-format=text --print "$REVIEW_PROMPT"
+          agent --force --model "${MODEL:-auto}" --output-format=text --print "$REVIEW_PROMPT"
