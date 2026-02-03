@@ -1,16 +1,15 @@
-name: Pull Request Quality Checks
+name: Pull request – quality checks and Cursor code review
 
 on:
   pull_request:
-    branches: [ master ]
   push:
-    branches: [ master ]
+    branches: [ master, main ]
 
 # PHP versions to test against
 
 jobs:
   phpcs-check:
-    name: "🔍 PHP CodeSniffer (PHP ${{ matrix.php-version }})"
+    name: "Run PHP CodeSniffer – coding standards (PHP ${{ matrix.php-version }})"
     runs-on: ubuntu-latest
 
     strategy:
@@ -45,7 +44,7 @@ jobs:
         run: composer phpcs-check
 
   pint-check:
-    name: "🎨 Laravel Pint (PHP ${{ matrix.php-version }})"
+    name: "Run Laravel Pint – code style (PHP ${{ matrix.php-version }})"
     runs-on: ubuntu-latest
 
     strategy:
@@ -80,7 +79,7 @@ jobs:
         run: composer pint-check
 
   rector-check:
-    name: "🔄 Rector (PHP ${{ matrix.php-version }})"
+    name: "Run Rector – refactoring rules (PHP ${{ matrix.php-version }})"
     runs-on: ubuntu-latest
 
     strategy:
@@ -115,7 +114,7 @@ jobs:
         run: composer rector-check
 
   phpstan-analysis:
-    name: "🔎 PHPStan Analysis (PHP ${{ matrix.php-version }})"
+    name: "Run PHPStan – static analysis (PHP ${{ matrix.php-version }})"
     runs-on: ubuntu-latest
 
     strategy:
@@ -150,7 +149,7 @@ jobs:
         run: composer analyse
 
   coverage-tests:
-    name: "📊 Coverage Tests (PHP ${{ matrix.php-version }})"
+    name: "Run tests with code coverage (PHP ${{ matrix.php-version }})"
     runs-on: ubuntu-latest
 
     strategy:
@@ -195,7 +194,7 @@ jobs:
         run: composer test:coverage
 
   audit-check:
-    name: "🔒 Security Audit (PHP ${{ matrix.php-version }})"
+    name: "Run Composer security audit (PHP ${{ matrix.php-version }})"
     runs-on: ubuntu-latest
 
     strategy:
@@ -230,7 +229,7 @@ jobs:
         run: composer security-audit
 
   normalize-check:
-    name: "📝 Composer Normalize (PHP ${{ matrix.php-version }})"
+    name: "Check composer.json is normalized (PHP ${{ matrix.php-version }})"
     runs-on: ubuntu-latest
 
     strategy:
@@ -263,3 +262,31 @@ jobs:
 
       - name: Check composer normalize
         run: composer composer-normalize-check
+
+  cursor-code-review:
+    name: "Run Cursor AI code review on pull request"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    needs:
+      - phpcs-check
+      - pint-check
+      - rector-check
+      - phpstan-analysis
+      - coverage-tests
+      - audit-check
+      - normalize-check
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Install Cursor CLI
+        run: |
+          curl https://cursor.com/install -fsS | bash
+          echo "$HOME/.cursor/bin" >> $GITHUB_PATH

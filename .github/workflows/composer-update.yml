@@ -1,4 +1,4 @@
-name: Composer Update
+name: Update Composer dependencies and open pull request
 
 on:
   schedule:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   update:
-    name: Update Dependencies
+    name: "Update Composer dependencies and create PR"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

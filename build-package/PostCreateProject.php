@@ -141,6 +141,7 @@ final class PostCreateProject extends Command
         $this->moveRequireToRequireDev();
         $this->updateDevDependenciesToStable();
         $this->deleteBuildPackageDirectory();
+        $this->removeCursorSkillsDirectory();
         $this->createExampleFile();
         $this->createExampleTest();
     }
@@ -993,6 +994,18 @@ PHP;
         ConsoleTheme::success('Removed build-package/');
     }
 
+    private function removeCursorSkillsDirectory(): void
+    {
+        $skillsPath = $this->projectPath . '/.cursor/skills';
+
+        if (!is_dir($skillsPath)) {
+            return;
+        }
+
+        $this->deleteDirectory($skillsPath);
+        ConsoleTheme::success('Removed .cursor/skills/');
+    }
+
     private function deleteDirectory(string $directory): void
     {
         if (!is_dir($directory)) {
@@ -1225,6 +1238,8 @@ PHP;
 
     private function installCursorRules(InputInterface $input): void
     {
+        $this->removeCursorSkillsDirectory();
+
         ConsoleTheme::newLine();
         ConsoleTheme::section('📋', 'Cursor Rules');
 
