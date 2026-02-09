@@ -1642,37 +1642,34 @@
         },
         {
             "name": "pekral/cursor-rules",
-            "version": "0.3",
+            "version": "0.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pekral/cursor-rules.git",
-                "reference": "a0bc532ba3a74a6785963331a71c526b92780a91"
+                "reference": "84bbf490b112d598cbf9dd03b6832ebcf7a9440c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pekral/cursor-rules/zipball/a0bc532ba3a74a6785963331a71c526b92780a91",
-                "reference": "a0bc532ba3a74a6785963331a71c526b92780a91",
+                "url": "https://api.github.com/repos/pekral/cursor-rules/zipball/84bbf490b112d598cbf9dd03b6832ebcf7a9440c",
+                "reference": "84bbf490b112d598cbf9dd03b6832ebcf7a9440c",
                 "shasum": ""
             },
-            "require": {
-                "php": "^8.4"
-            },
             "require-dev": {
-                "ergebnis/composer-normalize": "^2.48",
-                "laravel/pint": "^1.25.1",
-                "pekral/phpcs-rules": "dev-master",
-                "pekral/phpstan-rules": "dev-master",
-                "pekral/rector-rules": "dev-master",
-                "pestphp/pest": "^4.3.1",
+                "ergebnis/composer-normalize": "^2.49.0",
+                "laravel/pint": "^1.27.0",
+                "pekral/phpcs-rules": "^0.4.6",
+                "pekral/phpstan-rules": "^0.4.5",
+                "pekral/rector-rules": "^0.4.7",
+                "pestphp/pest": "^4.3.2",
                 "pestphp/pest-plugin": "^4.0",
-                "pestphp/pest-plugin-type-coverage": "^4.0",
-                "phpstan/extension-installer": "^1.4",
-                "phpstan/phpstan": "^2.1",
-                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "pestphp/pest-plugin-type-coverage": "^4.0.3",
+                "phpstan/extension-installer": "^1.4.3",
+                "phpstan/phpstan": "^2.1.38",
+                "phpstan/phpstan-deprecation-rules": "^2.0.3",
                 "phpstan/phpstan-mockery": "^2.0",
-                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.0.12",
                 "roave/security-advisories": "dev-latest",
-                "squizlabs/php_codesniffer": "^4.0"
+                "squizlabs/php_codesniffer": "^4.0.1"
             },
             "bin": [
                 "bin/cursor-rules"
@@ -1693,12 +1690,35 @@
             "license": [
                 "MIT"
             ],
-            "description": "Cursor editor rules for PHP/Laravel projects",
+            "authors": [
+                {
+                    "name": "Petr Král",
+                    "homepage": "https://pekral.cz",
+                    "role": "lead"
+                }
+            ],
+            "description": "PHP and Laravel Cursor rules — coding standards, testing, and conventions for Cursor editor",
+            "homepage": "https://github.com/pekral/cursor-rules",
+            "keywords": [
+                "PHPStan",
+                "clean-code",
+                "coding-standards",
+                "cursor",
+                "cursor-editor",
+                "cursor-rules",
+                "laravel",
+                "laravel-cursor-rules",
+                "pest",
+                "php",
+                "php-cursor-rules",
+                "rules"
+            ],
             "support": {
+                "docs": "https://github.com/pekral/cursor-rules#readme",
                 "issues": "https://github.com/pekral/cursor-rules/issues",
-                "source": "https://github.com/pekral/cursor-rules/tree/0.3"
+                "source": "https://github.com/pekral/cursor-rules"
             },
-            "time": "2026-01-24T16:51:22+00:00"
+            "time": "2026-02-03T20:34:58+00:00"
         },
         {
             "name": "pekral/phpcs-rules",
@@ -6712,5 +6732,5 @@
         "php": "^8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }
