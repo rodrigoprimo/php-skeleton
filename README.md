@@ -189,9 +189,8 @@ my-package/
 ├── .github/
 │   ├── dependabot.yml             # Dependabot (Composer + GitHub Actions)
 │   └── workflows/
-│       ├── pr.yml                 # Pull request quality checks
+│       ├── checkers.yml           # Quality checks and security scanning
 │       ├── release.yml            # Release automation
-│       ├── security.yml           # Security scanning
 │       ├── stale.yml              # Stale issue management
 │       └── update-changelog.yml   # Changelog automation
 ├── docs/                          # Documentation folder
@@ -254,10 +253,9 @@ The skeleton includes comprehensive CI/CD workflows:
 
 | Workflow | Purpose |
 |----------|---------|
-| `pr.yml` | Runs all quality checks on pull requests and pushes to master |
+| `checkers.yml` | Quality checks and security scanning on PRs, pushes to master, and weekly schedule |
 | Dependabot | Automated dependency updates (Composer + GitHub Actions) |
 | `release.yml` | Release automation |
-| `security.yml` | Security vulnerability scanning |
 | `stale.yml` | Marks and closes stale issues/PRs |
 | `update-changelog.yml` | Automated changelog updates |
 
