@@ -19,6 +19,7 @@ function removeCliIntegrationTempDirFiles(string $tempDir): void
         '/src/Command/ExampleCommand.php',
         '/tests/Unit/Command/ExampleCommandTest.php',
         '/phpstan/stubs/termwind.php',
+        '/docs/.gitkeep',
         '/composer.json',
         '/phpstan.neon',
         '/rector.php',
@@ -29,7 +30,9 @@ function removeCliIntegrationTempDirFiles(string $tempDir): void
     }
 
     foreach ([...glob($tempDir . '/src/*') ?: [], ...glob($tempDir . '/tests/Unit/*') ?: []] as $path) {
-        unlink($path);
+        if (is_file($path)) {
+            unlink($path);
+        }
     }
 }
 
@@ -42,7 +45,7 @@ function unlinkIfExists(string $path): void
 
 function removeCliIntegrationTempDirDirs(string $tempDir): void
 {
-    $dirs = ['/bin', '/src/Command', '/tests/Unit/Command', '/phpstan/stubs', '/phpstan', '/tests/Unit', '/tests', '/src'];
+    $dirs = ['/bin', '/src/Command', '/tests/Unit/Command', '/phpstan/stubs', '/phpstan', '/tests/Unit', '/tests', '/src', '/docs'];
 
     foreach ($dirs as $dir) {
         $path = $tempDir . $dir;
@@ -603,13 +606,22 @@ describe(PostCreateProject::class, function (): void {
                 ->and($composerData['require-dev'])->toHaveKey('pestphp/pest')
                 ->and($composerData['require-dev'])->toHaveKey('phpstan/phpstan');
 
-            array_map('unlink', glob($tempDir . '/src/*') ?: []);
-            array_map('unlink', glob($tempDir . '/src/.*') ?: []);
-            array_map('unlink', glob($tempDir . '/tests/Unit/*') ?: []);
-            array_map('unlink', glob($tempDir . '/tests/Unit/.*') ?: []);
+            $unlinkFiles = static function (array $paths): void {
+                foreach ($paths as $path) {
+                    if (is_string($path) && is_file($path)) {
+                        unlink($path);
+                    }
+                }
+            };
+            $unlinkFiles(glob($tempDir . '/src/*') ?: []);
+            $unlinkFiles(glob($tempDir . '/src/.*') ?: []);
+            $unlinkFiles(glob($tempDir . '/tests/Unit/*') ?: []);
+            $unlinkFiles(glob($tempDir . '/tests/Unit/.*') ?: []);
             rmdir($tempDir . '/tests/Unit');
             rmdir($tempDir . '/tests');
             rmdir($tempDir . '/src');
+            unlinkIfExists($tempDir . '/docs/.gitkeep');
+            rmdir($tempDir . '/docs');
             unlink($tempDir . '/composer.json');
             unlink($tempDir . '/phpstan.neon');
             unlink($tempDir . '/rector.php');
@@ -880,6 +892,8 @@ describe(PostCreateProject::class, function (): void {
             rmdir($tempDir . '/tests/Unit');
             rmdir($tempDir . '/tests');
             rmdir($tempDir . '/src');
+            unlinkIfExists($tempDir . '/docs/.gitkeep');
+            rmdir($tempDir . '/docs');
             unlink($tempDir . '/composer.json');
             unlink($tempDir . '/phpstan.neon');
             unlink($tempDir . '/rector.php');
