@@ -174,6 +174,7 @@ Automatically fixes code style and applies refactoring:
 | `composer rector-fix` | Apply automated refactoring |
 | `composer phpcs-check` | Check coding standards |
 | `composer phpcs-fix` | Fix coding standard violations |
+| `composer composer-validate` | Validate composer.json schema |
 | `composer composer-normalize-check` | Check composer.json normalization |
 | `composer composer-normalize-fix` | Normalize composer.json |
 | `composer security-audit` | Check for vulnerable dependencies |

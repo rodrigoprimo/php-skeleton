@@ -196,6 +196,26 @@ jobs:
           echo "- ✅ Roave Security Advisories: Checked" >> $GITHUB_STEP_SUMMARY
           echo "- ✅ Composer Audit: Completed" >> $GITHUB_STEP_SUMMARY
 
+  composer-lint:
+    name: "Lint composer.json (PHP ${{ matrix.php-version }})"
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        php-version: ['8.4', '8.5']
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
   normalize-check:
     name: "Check composer.json is normalized (PHP ${{ matrix.php-version }})"
     runs-on: ubuntu-latest
