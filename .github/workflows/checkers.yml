@@ -240,3 +240,17 @@ jobs:
 
       - name: Check composer normalize
         run: composer composer-normalize-check
+
+  xml-lint:
+    name: "Lint XML files"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Install xmllint
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+
+      - name: Lint XML files
+        run: find . -name '*.xml' ! -path './vendor/*' -exec xmllint --noout {} \;
