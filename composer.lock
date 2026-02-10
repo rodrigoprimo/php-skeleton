@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9012f35e952b2d23939f4648ec6f9eaf",
+    "content-hash": "ae3d4d7b43c76d569d5b5b77fad82437",
     "packages": [
         {
             "name": "brianium/paratest",
@@ -1642,16 +1642,16 @@
         },
         {
             "name": "pekral/cursor-rules",
-            "version": "0.3.1",
+            "version": "dev-master",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pekral/cursor-rules.git",
-                "reference": "84bbf490b112d598cbf9dd03b6832ebcf7a9440c"
+                "reference": "2f02bf17e6663c4b6013d42b318c15da5960004c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pekral/cursor-rules/zipball/84bbf490b112d598cbf9dd03b6832ebcf7a9440c",
-                "reference": "84bbf490b112d598cbf9dd03b6832ebcf7a9440c",
+                "url": "https://api.github.com/repos/pekral/cursor-rules/zipball/2f02bf17e6663c4b6013d42b318c15da5960004c",
+                "reference": "2f02bf17e6663c4b6013d42b318c15da5960004c",
                 "shasum": ""
             },
             "require-dev": {
@@ -1671,6 +1671,7 @@
                 "roave/security-advisories": "dev-latest",
                 "squizlabs/php_codesniffer": "^4.0.1"
             },
+            "default-branch": true,
             "bin": [
                 "bin/cursor-rules"
             ],
@@ -1718,7 +1719,7 @@
                 "issues": "https://github.com/pekral/cursor-rules/issues",
                 "source": "https://github.com/pekral/cursor-rules"
             },
-            "time": "2026-02-03T20:34:58+00:00"
+            "time": "2026-02-10T19:31:22+00:00"
         },
         {
             "name": "pekral/phpcs-rules",
@@ -6730,6 +6731,7 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
+        "pekral/cursor-rules": 20,
         "roave/security-advisories": 20
     },
     "prefer-stable": true,
