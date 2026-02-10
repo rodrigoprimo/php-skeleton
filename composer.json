@@ -53,7 +53,7 @@
     "phpstan/phpstan-mockery": "^2.0",
     "phpstan/phpstan-phpunit": "^2.0.14",
     "roave/security-advisories": "dev-latest",
-    "squizlabs/php_codesniffer": ">=4.0.1",
+    "squizlabs/php_codesniffer": "^4.0.1",
     "symfony/console": "^8.0.4"
   },
   "minimum-stability": "dev",
@@ -91,6 +91,7 @@
     "check": "composer run composer-normalize-check && composer run phpcs-check && composer run pint-check && composer run rector-check && composer run analyse && composer run security-audit && composer run test:coverage",
     "composer-normalize-check": "@composer normalize --dry-run",
     "composer-normalize-fix": "@composer normalize",
+    "composer-validate": "composer validate --strict",
     "fix": "composer run composer-normalize-fix && composer run rector-fix && composer run pint-fix && composer run phpcs-fix || true",
     "phpcs-check": "vendor/bin/phpcs --standard=ruleset.xml src/ tests/",
     "phpcs-fix": "vendor/bin/phpcbf --standard=ruleset.xml src/ tests/ || true",
