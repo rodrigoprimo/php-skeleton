@@ -834,7 +834,7 @@ final class PostCreateProject extends Command
             return;
         }
 
-        $json = json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $json = json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
         if ($json !== false) {
             file_put_contents($composerPath, $json . "\n");
@@ -1380,7 +1380,7 @@ PHP;
         $composer['require'] = $newRequire;
         $composer['require-dev'] = $requireDev;
 
-        $json = json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $json = json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
         if ($json === false) {
             return;
