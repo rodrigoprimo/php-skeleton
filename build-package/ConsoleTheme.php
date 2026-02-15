@@ -32,6 +32,9 @@ final class ConsoleTheme
 
     private const string MUTED_HEX = '#6B7280';
 
+    /** ANSI 256: orange (project accent). */
+    private const int LOGO_COLOR = 208;
+
     public static function apply(OutputInterface $output): void
     {
         $formatter = $output->getFormatter();
@@ -41,6 +44,31 @@ final class ConsoleTheme
         $formatter->setStyle('warning', new OutputFormatterStyle(self::WARNING_HEX));
         $formatter->setStyle('muted', new OutputFormatterStyle(self::MUTED_HEX));
         $formatter->setStyle('bold', new OutputFormatterStyle(null, null, ['bold']));
+    }
+
+    /**
+     * Renders ASCII art logo in project accent color (orange).
+     */
+    public static function logo(OutputInterface $output): void
+    {
+        $output->writeln('');
+
+        $lines = [
+            ' ██████╗ ██╗  ██╗██████╗     ███████╗██╗  ██╗███████╗██╗     ████████╗ ██████╗ ███╗   ██╗',
+            ' ██╔══██╗██║  ██║██╔══██╗    ██╔════╝██║ ██╔╝██╔════╝██║     ╚══██╔══╝██╔═══██╗████╗  ██║',
+            ' ██████╔╝███████║██████╔╝    ███████╗█████╔╝ █████╗  ██║        ██║   ██║   ██║██╔██╗ ██║',
+            ' ██╔═══╝ ██╔══██║██╔═══╝     ╚════██║██╔═██╗ ██╔══╝  ██║        ██║   ██║   ██║██║╚██╗██║',
+            ' ██║     ██║  ██║██║         ███████║██║  ██╗███████╗███████╗   ██║   ╚██████╔╝██║ ╚████║',
+            ' ╚═╝     ╚═╝  ╚═╝╚═╝         ╚══════╝╚═╝  ╚═╝╚══════╝╚══════╝   ╚═╝    ╚═════╝ ╚═╝  ╚═══╝',
+        ];
+
+        $color = self::LOGO_COLOR;
+
+        foreach ($lines as $line) {
+            $output->writeln("\e[38;5;{$color}m{$line}\e[0m");
+        }
+
+        $output->writeln('');
     }
 
     public static function banner(string $title, string $subtitle = ''): void

@@ -24,6 +24,20 @@ describe(ConsoleTheme::class, function (): void {
         });
     });
 
+    describe('logo', function (): void {
+        it('renders ASCII art logo with gradient to output', function (): void {
+            $output = new BufferedOutput();
+
+            ConsoleTheme::logo($output);
+
+            $result = $output->fetch();
+
+            expect($result)->toContain('██████')
+                ->and($result)->toContain('╚═╝')
+                ->and($result)->not->toBeEmpty();
+        });
+    });
+
     describe('banner', function (): void {
         it('renders banner without subtitle', function (): void {
             $buffer = new BufferedOutput();

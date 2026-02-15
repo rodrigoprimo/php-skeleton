@@ -300,7 +300,7 @@ final class PostCreateProject extends Command
         $this->symfonyStyle = new SymfonyStyle($input, $output);
         $this->registerSignalHandler();
 
-        $this->printBanner();
+        $this->printBanner($output);
 
         if (!$input->isInteractive()) {
             $this->symfonyStyle->warning('Non-interactive mode detected. Skipping configuration.');
@@ -391,8 +391,9 @@ final class PostCreateProject extends Command
         ConsoleTheme::success('Project directory removed.');
     }
 
-    private function printBanner(): void
+    private function printBanner(OutputInterface $output): void
     {
+        ConsoleTheme::logo($output);
         ConsoleTheme::banner('PHP Skeleton', 'Project Configuration');
     }
 
