@@ -57,21 +57,21 @@ final class ListPullRequestsCommand extends Command
     {
         ConsoleTheme::apply($output);
 
-        $pathOption = $input->getOption('path');
-        if (! is_string($pathOption) || $pathOption === '' || ! is_dir($pathOption)) {
-            ConsoleTheme::errorBox('Invalid path', 'Provide a valid path to the repository.');
+        $path = $this->getValidatedPath($input);
+        if ($path === null) {
             return Command::FAILURE;
         }
 
-        $repo = $this->getRepoFromGitRemote($pathOption);
+        $repo = $this->getRepoFromGitRemote($path);
         if ($repo === null) {
             ConsoleTheme::errorBox('Not a GitHub repository', 'Remote "origin" must point to a GitHub URL (https or git@).');
+
             return Command::FAILURE;
         }
 
-        $project = new PostCreateProject($pathOption);
-        if (! $project->isGhCliInstalled()) {
+        if (! new PostCreateProject($path)->isGhCliInstalled()) {
             ConsoleTheme::errorBox('GitHub CLI required', 'Install gh (https://cli.github.com/) and run: gh auth login');
+
             return Command::FAILURE;
         }
 
@@ -80,13 +80,27 @@ final class ListPullRequestsCommand extends Command
             return $this->viewPr($repo, $number);
         }
 
-        $stateOption = $input->getOption('state');
-        $limitOption = $input->getOption('limit');
-        if (! is_string($stateOption) || ! is_string($limitOption)) {
+        $state = $input->getOption('state');
+        $limit = $input->getOption('limit');
+        if (! is_string($state) || ! is_string($limit)) {
             ConsoleTheme::errorBox('Invalid options', 'State and limit must be strings.');
+
             return Command::FAILURE;
         }
-        return $this->listPrs($repo, $stateOption, (int) $limitOption);
+
+        return $this->listPrs($repo, $state, (int) $limit);
+    }
+
+    private function getValidatedPath(InputInterface $input): ?string
+    {
+        $pathOption = $input->getOption('path');
+        if (! is_string($pathOption) || $pathOption === '' || ! is_dir($pathOption)) {
+            ConsoleTheme::errorBox('Invalid path', 'Provide a valid path to the repository.');
+
+            return null;
+        }
+
+        return $pathOption;
     }
 
     private function getRepoFromGitRemote(string $path): ?string

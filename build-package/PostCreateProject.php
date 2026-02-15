@@ -202,7 +202,7 @@ final class PostCreateProject extends Command
     public function isExcludedPath(string $filePath): bool
     {
         foreach (self::EXCLUDED_DIRECTORIES as $excluded) {
-            if (str_contains($filePath, sprintf('/%s/', $excluded))) {
+            if (str_contains($filePath, '/' . $excluded . '/')) {
                 return true;
             }
         }
@@ -519,15 +519,12 @@ final class PostCreateProject extends Command
 
     private function confirmChanges(InputInterface $input): bool
     {
-        $projectTypeLabel = $this->getProjectTypeLabel();
-
-
         ConsoleTheme::summary('Review Configuration', [
             'GitHub' => $this->newGithubUrl,
             'Name' => $this->newDisplayName,
             'Namespace' => $this->newNamespace,
             'Package' => $this->newPackageName,
-            'Project type' => $projectTypeLabel,
+            'Project type' => $this->getProjectTypeLabel(),
             'Tests' => $this->newTestNamespace,
         ]);
 
@@ -666,34 +663,20 @@ final class PostCreateProject extends Command
 
     private function createGitkeepFiles(): void
     {
-        $directories = [
-            'docs',
-            'src',
-            'tests',
-            'tests/Unit',
-        ];
+        $directories = ['docs', 'src', 'tests', 'tests/Unit'];
 
         foreach ($directories as $dir) {
             $dirPath = $this->projectPath . '/' . $dir;
 
-            if (is_dir($dirPath)) {
-                continue;
+            if (!is_dir($dirPath)) {
+                mkdir($dirPath, 0755, true);
+                ConsoleTheme::success(sprintf('Created: %s/', $dir));
             }
 
-            mkdir($dirPath, 0755, true);
-            ConsoleTheme::success(sprintf('Created: %s/', $dir));
-        }
-
-        foreach ($directories as $dir) {
-            $dirPath = $this->projectPath . '/' . $dir;
-            $gitkeepPath = $dirPath . '/.gitkeep';
-
-            if (!$this->isDirectoryEmpty($dirPath)) {
-                continue;
+            if ($this->isDirectoryEmpty($dirPath)) {
+                file_put_contents($dirPath . '/.gitkeep', '');
+                ConsoleTheme::success(sprintf('Created: %s/.gitkeep', $dir));
             }
-
-            file_put_contents($gitkeepPath, '');
-            ConsoleTheme::success(sprintf('Created: %s/.gitkeep', $dir));
         }
     }
 
@@ -718,7 +701,6 @@ final class PostCreateProject extends Command
 
     private function cleanupComposerJson(): void
     {
-
         $composerPath = $this->projectPath . '/composer.json';
 
         if (!file_exists($composerPath)) {
@@ -1327,7 +1309,6 @@ PHP;
 
     private function moveRequireToRequireDev(): void
     {
-
         $composerPath = $this->projectPath . '/composer.json';
 
         if (!file_exists($composerPath)) {

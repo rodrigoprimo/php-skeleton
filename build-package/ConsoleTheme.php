@@ -65,10 +65,8 @@ final class ConsoleTheme
             ' ╚═╝     ╚═╝  ╚═╝╚═╝         ╚══════╝╚═╝  ╚═╝╚══════╝╚══════╝   ╚═╝    ╚═════╝ ╚═╝  ╚═══╝',
         ];
 
-        $gradient = self::LOGO_GRADIENT;
-
         foreach ($lines as $index => $line) {
-            $color = $gradient[$index];
+            $color = self::LOGO_GRADIENT[$index];
             $output->writeln("\e[38;5;{$color}m{$line}\e[0m");
         }
 
@@ -77,10 +75,6 @@ final class ConsoleTheme
 
     public static function banner(string $title, string $subtitle = ''): void
     {
-        $subtitleHtml = $subtitle !== ''
-            ? sprintf('<div class="text-gray-400 ml-1">%s</div>', $subtitle)
-            : '';
-
         render(sprintf(
             <<<'HTML'
                 <div class="my-1">
@@ -92,7 +86,105 @@ final class ConsoleTheme
                 </div>
                 HTML,
             $title,
-            $subtitleHtml,
+            self::optionalBlock('<div class="text-gray-400 ml-1">%s</div>', $subtitle),
+        ));
+    }
+
+    /**
+     * Init-style banner: bordered line like "+ Title :: Subtitle +" using accent colour.
+     */
+    public static function initBanner(string $title, string $subtitle = ''): void
+    {
+        $line = $subtitle !== ''
+            ? sprintf('+ %s :: %s +', $title, $subtitle)
+            : sprintf('+ %s +', $title);
+
+        render(sprintf(
+            <<<'HTML'
+                <div class="my-1">
+                    <div class="bg-orange-500 text-white px-2 py-0.5 font-bold">%s</div>
+                </div>
+                HTML,
+            htmlspecialchars($line),
+        ));
+    }
+
+    /**
+     * Prompt line: question in muted, optional value in accent (e.g. masked input or selected choice).
+     */
+    public static function promptLine(string $question, string $value = ''): void
+    {
+        $valueHtml = $value !== ''
+            ? sprintf('<span class="text-orange-400 ml-1">%s</span>', htmlspecialchars($value))
+            : '';
+
+        render(sprintf(
+            <<<'HTML'
+                <div class="flex flex-wrap my-0.5">
+                    <span class="text-gray-400">%s</span>
+                    %s
+                </div>
+                HTML,
+            $question,
+            $valueHtml,
+        ));
+    }
+
+    /**
+     * Selected choice in a thin box (e.g. "Yes" / "No" or selected option).
+     */
+    public static function promptChoice(string $question, string $selectedValue): void
+    {
+        render(sprintf(
+            <<<'HTML'
+                <div class="my-0.5">
+                    <span class="text-gray-400">%s</span>
+                    <span class="bg-gray-700 text-orange-400 px-1 ml-1">%s</span>
+                </div>
+                HTML,
+            $question,
+            htmlspecialchars($selectedValue),
+        ));
+    }
+
+    /**
+     * Simple saved/confirm message in muted style.
+     */
+    public static function savedMessage(string $message): void
+    {
+        render(sprintf(
+            <<<'HTML'
+                <div class="text-gray-500 my-0.5">%s</div>
+                HTML,
+            htmlspecialchars($message),
+        ));
+    }
+
+    /**
+     * Single choice item: green indicator when selected, optional checkbox character, label.
+     */
+    public static function choiceItem(bool $selected, string $label, bool $showCheckbox = false): void
+    {
+        $indicatorClass = $selected ? 'text-green-500 font-bold' : 'text-gray-600';
+        $indicatorChar = $selected ? '>' : ' ';
+        $checkboxChar = $showCheckbox ? ($selected ? '■ ' : '□ ') : '';
+        $checkboxClass = $showCheckbox ? ($selected ? 'text-white' : 'text-gray-600') : 'text-gray-600';
+        $labelClass = $selected ? 'text-white' : 'text-gray-400';
+
+        render(sprintf(
+            <<<'HTML'
+                <div class="flex ml-2 my-0.5">
+                    <span class="w-4 %s">%s</span>
+                    <span class="%s">%s</span>
+                    <span class="%s">%s</span>
+                </div>
+                HTML,
+            $indicatorClass,
+            htmlspecialchars($indicatorChar),
+            $checkboxClass,
+            htmlspecialchars($checkboxChar),
+            $labelClass,
+            htmlspecialchars($label),
         ));
     }
 
@@ -129,26 +221,25 @@ final class ConsoleTheme
 
     public static function success(string $message): void
     {
-        render(sprintf(
-            <<<'HTML'
-                <div class="flex ml-3">
-                    <span class="text-green-500 mr-1">✓</span>
-                    <span class="text-gray-400">%s</span>
-                </div>
-                HTML,
-            $message,
-        ));
+        self::renderIconMessage('✓', $message, 'green-500');
     }
 
     public static function warning(string $message): void
     {
+        self::renderIconMessage('⚠', $message, 'yellow-500');
+    }
+
+    private static function renderIconMessage(string $icon, string $message, string $iconColor): void
+    {
         render(sprintf(
             <<<'HTML'
                 <div class="flex ml-3">
-                    <span class="text-yellow-500 mr-1">⚠</span>
+                    <span class="text-%s mr-1">%s</span>
                     <span class="text-gray-400">%s</span>
                 </div>
                 HTML,
+            $iconColor,
+            $icon,
             $message,
         ));
     }
@@ -187,10 +278,6 @@ final class ConsoleTheme
 
     public static function successBox(string $title, string $message = ''): void
     {
-        $messageHtml = $message !== ''
-            ? sprintf('<div class="text-gray-300 mt-1 ml-4">%s</div>', $message)
-            : '';
-
         render(sprintf(
             <<<'HTML'
                 <div class="my-1">
@@ -199,16 +286,12 @@ final class ConsoleTheme
                 </div>
                 HTML,
             $title,
-            $messageHtml,
+            self::optionalBlock('<div class="text-gray-300 mt-1 ml-4">%s</div>', $message),
         ));
     }
 
     public static function warningBox(string $title, string $message = ''): void
     {
-        $messageHtml = $message !== ''
-            ? sprintf('<div class="text-gray-300 mt-1 ml-4">%s</div>', $message)
-            : '';
-
         render(sprintf(
             <<<'HTML'
                 <div class="my-1">
@@ -217,16 +300,12 @@ final class ConsoleTheme
                 </div>
                 HTML,
             $title,
-            $messageHtml,
+            self::optionalBlock('<div class="text-gray-300 mt-1 ml-4">%s</div>', $message),
         ));
     }
 
     public static function errorBox(string $title, string $message = ''): void
     {
-        $messageHtml = $message !== ''
-            ? sprintf('<div class="text-gray-300 mt-1 ml-4">%s</div>', $message)
-            : '';
-
         render(sprintf(
             <<<'HTML'
                 <div class="my-1">
@@ -235,8 +314,13 @@ final class ConsoleTheme
                 </div>
                 HTML,
             $title,
-            $messageHtml,
+            self::optionalBlock('<div class="text-gray-300 mt-1 ml-4">%s</div>', $message),
         ));
+    }
+
+    private static function optionalBlock(string $template, string $value): string
+    {
+        return $value !== '' ? sprintf($template, $value) : '';
     }
 
     /**
