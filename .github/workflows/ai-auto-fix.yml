@@ -36,10 +36,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -n "${{ github.event.inputs.issue_number }}" ]; then
-            echo "issue_number=${{ github.event.inputs.issue_number }}" >> $GITHUB_OUTPUT
-            echo "issue_url=https://github.com/${{ github.repository }}/issues/${{ github.event.inputs.issue_number }}" >> $GITHUB_OUTPUT
-            echo "Selected issue #${{ github.event.inputs.issue_number }} (from input)." >> $GITHUB_STEP_SUMMARY
+          if [ -n "${{ inputs.issue_number }}" ]; then
+            echo "issue_number=${{ inputs.issue_number }}" >> $GITHUB_OUTPUT
+            echo "issue_url=https://github.com/${{ github.repository }}/issues/${{ inputs.issue_number }}" >> $GITHUB_OUTPUT
+            echo "Selected issue #${{ inputs.issue_number }} (from input)." >> $GITHUB_STEP_SUMMARY
           else
             OPEN_ISSUES=$(gh issue list --state open -R "${{ github.repository }}" --json number -q '.[].number' 2>/dev/null || true)
             if [ -z "$OPEN_ISSUES" ]; then
@@ -59,17 +59,17 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           agent --version || true
 
-      - name: "Run Cursor Auto Fix (skill: auto-fix-bug)"
+      - name: Run Cursor Auto Fix (skill: auto-fix-bug)
         id: agent
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          export PATH="$HOME/.local/bin:/usr/bin:/bin:$PATH"
+          export PATH="$HOME/.local/bin:$PATH"
           SKILL_REF=".cursor/skills/auto-fix-bug/SKILL.md"
           ISSUE_NUM="${{ steps.pick_issue.outputs.issue_number }}"
           ISSUE_URL="${{ steps.pick_issue.outputs.issue_url }}"
           PROMPT="Use the rules and instructions from ${SKILL_REF}. Fix the bug described in this issue: ${ISSUE_URL} (issue #${ISSUE_NUM}). Follow the skill workflow: reproduce, regression test, new branch (fix/<slug>), minimal fix, commit (Conventional Commits, include fixes #${ISSUE_NUM} in message), push and open PR with gh pr create. The PR body MUST contain 'Closes #${ISSUE_NUM}' or 'Fixes #${ISSUE_NUM}' so the PR is linked to this issue in GitHub. Base branch: master."
-          agent -p --mode auto --trust --model sonnet "$PROMPT" 2>&1 | /usr/bin/tee auto_fix_output.txt
+          agent -p --force --mode auto --trust --model auto "$PROMPT" 2>&1 | tee auto_fix_output.txt
 
       - name: "Push branch and create PR (fallback when agent did not)"
         if: success()
