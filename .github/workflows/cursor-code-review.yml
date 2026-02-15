@@ -3,7 +3,9 @@ name: Cursor Code Review
 on:
   pull_request:
     branches: [master, main]
-    types: [opened, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'src/**'
   workflow_dispatch:
     inputs:
       pr_number:
@@ -80,7 +82,7 @@ jobs:
           SKILL_REF=".cursor/skills/code-review/SKILL.md"
           ISSUE_LINK="${{ steps.issue.outputs.issue_url }}"
           PROMPT="Použij pravidla a instrukce ze souboru ${SKILL_REF} (code-review, read-only). Proved code review změn v tomto PR oproti větvi master. Prolinkovaný issue: ${ISSUE_LINK}. Výstup: stručné shrnutí, kategorizované připomínky a doporučení. Neměň žádný kód."
-          agent -p --mode ask "$PROMPT" 2>&1 | tee review_output.txt
+          agent -p --mode auto --trust --model sonnet "$PROMPT" 2>&1 | tee review_output.txt
 
       - name: Post review as PR comment
         if: steps.issue.outputs.linked == 'true' && steps.cursor_cr.outcome == 'success'
