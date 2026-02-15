@@ -97,11 +97,11 @@ jobs:
           ISSUE_TAG="#${ISSUE_NUM}"
           BODY="Automated fix for issue ${ISSUE_TAG} (AI Auto Fix workflow).
 
-**What:** Fix applied by Cursor agent (skill: auto-fix-bug).
+**What** Fix applied by Cursor agent (skill: auto-fix-bug).
 
 **Closes ${ISSUE_TAG}**"
           gh pr create --repo "${{ github.repository }}" --base master --head "$BRANCH" --title "$TITLE" --body "$BODY"
-          echo "Created PR for branch \`$BRANCH\` (Closes #${ISSUE_NUM})." >> $GITHUB_STEP_SUMMARY
+          echo "Created PR for branch \`$BRANCH\` (Closes ${ISSUE_TAG})." >> $GITHUB_STEP_SUMMARY
 
       - name: Summary
         if: success()
