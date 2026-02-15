@@ -1,0 +1,95 @@
+name: Cursor Code Review
+
+on:
+  pull_request:
+    branches: [master, main]
+    types: [opened, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "PR number (použij při ručním spuštění pro konkrétní PR)"
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  code-review:
+    name: "Cursor CR (skill: code-review)"
+    runs-on: ubuntu-latest
+    env:
+      CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+
+    steps:
+      - name: Resolve PR context (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          echo "pr_number=${{ inputs.pr_number }}" >> $GITHUB_ENV
+          echo "PR_NUMBER=${{ inputs.pr_number }}" >> $GITHUB_ENV
+
+      - name: Set PR number (pull_request event)
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "pr_number=${{ github.event.pull_request.number }}" >> $GITHUB_ENV
+          echo "PR_NUMBER=${{ github.event.pull_request.number }}" >> $GITHUB_ENV
+
+      - name: Checkout PR branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/head', inputs.pr_number) || github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Get PR body and extract linked issue
+        id: issue
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            BODY=$(gh pr view ${{ env.PR_NUMBER }} -R ${{ github.repository }} --json body -q .body)
+          else
+            BODY="${{ github.event.pull_request.body }}"
+          fi
+          ISSUE_NUM=$(echo "$BODY" | grep -oiE '(closes?|fixes?|resolves?)\s*#([0-9]+)' | grep -oE '[0-9]+' | head -1)
+          if [ -z "$ISSUE_NUM" ]; then
+            ISSUE_NUM=$(echo "$BODY" | grep -oE '#[0-9]+' | head -1 | tr -d '#')
+          fi
+          if [ -z "$ISSUE_NUM" ]; then
+            echo "linked=false" >> $GITHUB_OUTPUT
+            echo "issue_number=" >> $GITHUB_OUTPUT
+            echo "⚠️ Žádný prolinkovaný issue (closes #N / fixes #N nebo #N) v popisu PR – přeskakuji CR." >> $GITHUB_STEP_SUMMARY
+            exit 0
+          fi
+          echo "linked=true" >> $GITHUB_OUTPUT
+          echo "issue_number=$ISSUE_NUM" >> $GITHUB_OUTPUT
+          echo "issue_url=https://github.com/${{ github.repository }}/issues/$ISSUE_NUM" >> $GITHUB_OUTPUT
+          echo "Issue: #$ISSUE_NUM" >> $GITHUB_STEP_SUMMARY
+
+      - name: Install Cursor CLI
+        if: steps.issue.outputs.linked == 'true'
+        run: |
+          curl -fsSL https://cursor.com/install | bash
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$HOME/.local/bin" >> $GITHUB_ENV
+          export PATH="$HOME/.local/bin:$PATH"
+          agent --version || true
+
+      - name: Run Cursor Code Review (skill + issue link)
+        if: steps.issue.outputs.linked == 'true'
+        id: cursor_cr
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          SKILL_REF=".cursor/skills/code-review/SKILL.md"
+          ISSUE_LINK="${{ steps.issue.outputs.issue_url }}"
+          PROMPT="Použij pravidla a instrukce ze souboru ${SKILL_REF} (code-review, read-only). Proved code review změn v tomto PR oproti větvi master. Prolinkovaný issue: ${ISSUE_LINK}. Výstup: stručné shrnutí, kategorizované připomínky a doporučení. Neměň žádný kód."
+          agent -p --mode ask "$PROMPT" 2>&1 | tee review_output.txt
+
+      - name: Post review as PR comment
+        if: steps.issue.outputs.linked == 'true' && steps.cursor_cr.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          REVIEW_BODY=$(cat review_output.txt)
+          REVIEW_HEADER="## 🤖 Cursor Code Review (skill: code-review)\n\n*Prolinkovaný issue: ${{ steps.issue.outputs.issue_url }}*\n\n---\n\n"
+          echo -e "${REVIEW_HEADER}${REVIEW_BODY}" | gh pr comment ${{ env.PR_NUMBER }} --body-file -
+          echo "✅ Code review přidán do PR #${{ env.PR_NUMBER }}" >> $GITHUB_STEP_SUMMARY
