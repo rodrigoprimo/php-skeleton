@@ -1,5 +1,6 @@
-name: AI Auto Fix (skill: auto-fix-bug)
+name: "AI Auto Fix (skill: auto-fix-bug)"
 
+# Manual run only (Actions tab → "Run workflow"). Never triggered automatically.
 on:
   workflow_dispatch:
     inputs:
@@ -56,7 +57,7 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           agent --version || true
 
-      - name: Run Cursor Auto Fix (skill: auto-fix-bug)
+      - name: "Run Cursor Auto Fix (skill: auto-fix-bug)"
         env:
           PATH: "$HOME/.local/bin:$PATH"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
