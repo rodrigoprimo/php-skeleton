@@ -64,6 +64,84 @@ describe(ConsoleTheme::class, function (): void {
         });
     });
 
+    describe('init-style (Lettr-like)', function (): void {
+        it('initBanner renders bordered title with optional subtitle', function (): void {
+            $buffer = new BufferedOutput();
+            renderUsing($buffer);
+
+            ConsoleTheme::initBanner('Lettr', 'Init :: Email Made Easy');
+            $result = $buffer->fetch();
+
+            renderUsing(null);
+
+            expect($result)->toContain('+ Lettr :: Init :: Email Made Easy +');
+        });
+
+        it('initBanner renders title only', function (): void {
+            $buffer = new BufferedOutput();
+            renderUsing($buffer);
+
+            ConsoleTheme::initBanner('PHP Skeleton');
+            $result = $buffer->fetch();
+
+            renderUsing(null);
+
+            expect($result)->toContain('+ PHP Skeleton +');
+        });
+
+        it('promptLine renders question and optional value', function (): void {
+            $buffer = new BufferedOutput();
+            renderUsing($buffer);
+
+            ConsoleTheme::promptLine('Enter your API key:', '••••••••');
+            $result = $buffer->fetch();
+
+            renderUsing(null);
+
+            expect($result)->toContain('Enter your API key:')
+                ->and($result)->toContain('••••••••');
+        });
+
+        it('promptChoice renders question and selected value', function (): void {
+            $buffer = new BufferedOutput();
+            renderUsing($buffer);
+
+            ConsoleTheme::promptChoice('Set MAIL_MAILER?', 'Yes');
+            $result = $buffer->fetch();
+
+            renderUsing(null);
+
+            expect($result)->toContain('Set MAIL_MAILER?')
+                ->and($result)->toContain('Yes');
+        });
+
+        it('savedMessage renders muted message', function (): void {
+            $buffer = new BufferedOutput();
+            renderUsing($buffer);
+
+            ConsoleTheme::savedMessage('Configuration saved to .env');
+            $result = $buffer->fetch();
+
+            renderUsing(null);
+
+            expect($result)->toContain('Configuration saved to .env');
+        });
+
+        it('choiceItem renders selected and unselected with optional checkbox', function (): void {
+            $buffer = new BufferedOutput();
+            renderUsing($buffer);
+
+            ConsoleTheme::choiceItem(true, 'Template enum (LettrTemplate::WelcomeEmail)', true);
+            $result = $buffer->fetch();
+
+            renderUsing(null);
+
+            expect($result)->toContain('>')
+                ->and($result)->toContain('■')
+                ->and($result)->toContain('Template enum');
+        });
+    });
+
     describe('step', function (): void {
         it('renders step with icon and message', function (): void {
             $buffer = new BufferedOutput();
