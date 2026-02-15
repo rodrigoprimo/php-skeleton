@@ -1,6 +1,8 @@
+# Manual run: Actions → left sidebar select this workflow → "Run workflow" (branch: master).
+# Or: gh workflow run "ai-auto-fix.yml" --ref master
+#     gh workflow run "ai-auto-fix.yml" --ref master -f issue_number=123
 name: "AI Auto Fix (skill: auto-fix-bug)"
 
-# Manual run only (Actions tab → "Run workflow"). Never triggered automatically.
 on:
   workflow_dispatch:
     inputs:
@@ -34,10 +36,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -n "${{ inputs.issue_number }}" ]; then
-            echo "issue_number=${{ inputs.issue_number }}" >> $GITHUB_OUTPUT
-            echo "issue_url=https://github.com/${{ github.repository }}/issues/${{ inputs.issue_number }}" >> $GITHUB_OUTPUT
-            echo "Selected issue #${{ inputs.issue_number }} (from input)." >> $GITHUB_STEP_SUMMARY
+          if [ -n "${{ github.event.inputs.issue_number }}" ]; then
+            echo "issue_number=${{ github.event.inputs.issue_number }}" >> $GITHUB_OUTPUT
+            echo "issue_url=https://github.com/${{ github.repository }}/issues/${{ github.event.inputs.issue_number }}" >> $GITHUB_OUTPUT
+            echo "Selected issue #${{ github.event.inputs.issue_number }} (from input)." >> $GITHUB_STEP_SUMMARY
           else
             OPEN_ISSUES=$(gh issue list --state open -R "${{ github.repository }}" --json number -q '.[].number' 2>/dev/null || true)
             if [ -z "$OPEN_ISSUES" ]; then
