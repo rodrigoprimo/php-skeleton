@@ -16,6 +16,7 @@ This document provides guidelines for contributing to PHP Skeleton. Following th
 - [Testing](#testing)
 - [Reporting Bugs](#reporting-bugs)
 - [Suggesting Features](#suggesting-features)
+- [AI Auto Fix (GitHub Action)](#ai-auto-fix-github-action)
 
 ---
 
@@ -269,6 +270,26 @@ Other solutions you've thought about.
 **Additional Context**
 Any other relevant information.
 ```
+
+---
+
+## AI Auto Fix (GitHub Action)
+
+The **AI Auto Fix (skill: auto-fix-bug)** workflow uses Cursor CLI and the [auto-fix-bug](.cursor/skills/auto-fix-bug/SKILL.md) skill: it picks an open issue at random (or the one you specify), then fixes the bug (reproduce, regression test, branch, fix, commit, push, PR). It runs **only when triggered manually**.
+
+### How to run the flow from the GitHub UI
+
+1. Open the repository on GitHub and go to the **Actions** tab.
+2. In the left sidebar, select the **"AI Auto Fix (skill: auto-fix-bug)"** workflow.
+3. Click **"Run workflow"** on the right.
+4. (Optional) In **"Issue number to fix"** you can enter a specific issue number (e.g. `63`). Leave it empty to have the workflow pick a random open issue.
+5. Click the green **"Run workflow"** button.
+6. The run will appear in the list. Click it to see the log; the Cursor agent in the "Run Cursor Auto Fix" step will perform the fix and create a branch and PR.
+
+### Requirements
+
+- The repository must have the **`CURSOR_API_KEY`** secret set (Settings → Secrets and variables → Actions). Cursor CLI will not work without it.
+- The workflow uses **`GITHUB_TOKEN`** for pushing and creating the PR (provided automatically); no extra token is required.
 
 ---
 
