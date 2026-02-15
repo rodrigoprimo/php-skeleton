@@ -69,7 +69,7 @@ final class ListPullRequestsCommand extends Command
             return Command::FAILURE;
         }
 
-        if (! (new PostCreateProject($path))->isGhCliInstalled()) {
+        if (! new PostCreateProject($path)->isGhCliInstalled()) {
             ConsoleTheme::errorBox('GitHub CLI required', 'Install gh (https://cli.github.com/) and run: gh auth login');
 
             return Command::FAILURE;
