@@ -95,11 +95,7 @@ jobs:
           fi
           TITLE=$(git log -1 --pretty=format:"%s")
           ISSUE_TAG="#${ISSUE_NUM}"
-          BODY="Automated fix for issue ${ISSUE_TAG} (AI Auto Fix workflow).
-
-**What** Fix applied by Cursor agent (skill: auto-fix-bug).
-
-**Closes ${ISSUE_TAG}**"
+          BODY=$(printf '%s\n\n%s\n\n%s' "Automated fix for issue ${ISSUE_TAG} (AI Auto Fix workflow)." "**What** Fix applied by Cursor agent (skill: auto-fix-bug)." "**Closes ${ISSUE_TAG}**")
           gh pr create --repo "${{ github.repository }}" --base master --head "$BRANCH" --title "$TITLE" --body "$BODY"
           echo "Created PR for branch \`$BRANCH\` (Closes ${ISSUE_TAG})." >> $GITHUB_STEP_SUMMARY
 
