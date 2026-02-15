@@ -32,8 +32,11 @@ final class ConsoleTheme
 
     private const string MUTED_HEX = '#6B7280';
 
-    /** ANSI 256: orange (project accent). */
-    private const int LOGO_COLOR = 208;
+    /**
+     * ANSI 256 gradient for logo (Laravel Installer style: one color per line).
+     * Orange/amber theme matching project accent.
+     */
+    private const array LOGO_GRADIENT = [208, 214, 220, 226, 214, 208];
 
     public static function apply(OutputInterface $output): void
     {
@@ -47,7 +50,7 @@ final class ConsoleTheme
     }
 
     /**
-     * Renders ASCII art logo in project accent color (orange).
+     * Renders ASCII art logo with gradient (Laravel Installer style: one ANSI 256 color per line).
      */
     public static function logo(OutputInterface $output): void
     {
@@ -62,9 +65,10 @@ final class ConsoleTheme
             ' ╚═╝     ╚═╝  ╚═╝╚═╝         ╚══════╝╚═╝  ╚═╝╚══════╝╚══════╝   ╚═╝    ╚═════╝ ╚═╝  ╚═══╝',
         ];
 
-        $color = self::LOGO_COLOR;
+        $gradient = self::LOGO_GRADIENT;
 
-        foreach ($lines as $line) {
+        foreach ($lines as $index => $line) {
+            $color = $gradient[$index];
             $output->writeln("\e[38;5;{$color}m{$line}\e[0m");
         }
 
