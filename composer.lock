@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cc08f342b093345ceac6f331bcd66d19",
+    "content-hash": "99fbefa943661d32535b3cd2cb3fe424",
     "packages": [
         {
             "name": "brianium/paratest",
@@ -1644,16 +1644,16 @@
         },
         {
             "name": "pekral/cursor-rules",
-            "version": "0.4.1",
+            "version": "0.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pekral/cursor-rules.git",
-                "reference": "b879f4b6ec00669c669a6b7d29eded57a2d67d47"
+                "reference": "08e51eed270c55c94a650341df0cee00fd8f2ed0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pekral/cursor-rules/zipball/b879f4b6ec00669c669a6b7d29eded57a2d67d47",
-                "reference": "b879f4b6ec00669c669a6b7d29eded57a2d67d47",
+                "url": "https://api.github.com/repos/pekral/cursor-rules/zipball/08e51eed270c55c94a650341df0cee00fd8f2ed0",
+                "reference": "08e51eed270c55c94a650341df0cee00fd8f2ed0",
                 "shasum": ""
             },
             "require": {
@@ -1663,10 +1663,10 @@
                 "composer/composer": "^2.9.5",
                 "ergebnis/composer-normalize": "^2.50.0",
                 "laravel/pint": "^1.27.1",
-                "pekral/phpcs-rules": "^0.4.6",
+                "pekral/phpcs-rules": "^0.4.7",
                 "pekral/phpstan-rules": "^0.4.5",
-                "pekral/rector-rules": "^0.4.7",
-                "pestphp/pest": "^4.3.2",
+                "pekral/rector-rules": "^0.4.8",
+                "pestphp/pest": "^4.4.1",
                 "pestphp/pest-plugin": "^4.0",
                 "pestphp/pest-plugin-type-coverage": "^4.0.3",
                 "phpstan/extension-installer": "^1.4.3",
@@ -1725,7 +1725,7 @@
                 "issues": "https://github.com/pekral/cursor-rules/issues",
                 "source": "https://github.com/pekral/cursor-rules"
             },
-            "time": "2026-02-14T17:39:26+00:00"
+            "time": "2026-02-17T17:40:35+00:00"
         },
         {
             "name": "pekral/phpcs-rules",
@@ -6752,5 +6752,5 @@
         "php": "^8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }

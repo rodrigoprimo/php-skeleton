@@ -42,7 +42,7 @@
     "ergebnis/composer-normalize": "^2.50.0",
     "laravel/pint": "^1.27.1",
     "nunomaduro/termwind": "^2",
-    "pekral/cursor-rules": "^0.4.1",
+    "pekral/cursor-rules": "^0.5.1",
     "pekral/phpcs-rules": "^0.4.7",
     "pekral/rector-rules": "^0.4.8",
     "pestphp/pest": "^4.3.2",
