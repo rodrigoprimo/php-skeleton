@@ -2,7 +2,7 @@
   "name": "pekral/php-skeleton",
   "description": "Modern PHP package skeleton with strict quality rules, PHPStan max level, Pest testing, and best practices baked in",
   "license": "MIT",
-  "type": "project",
+  "type": "phpcodesniffer-standard",
   "keywords": [
     "php",
     "skeleton",
